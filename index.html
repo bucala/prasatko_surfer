@@ -161,6 +161,11 @@ const mat = (M, o, fx = {}) => {
     Object.assign(s.uniforms, { uBend: bend, uT, uRim, uStar });
     let v = 'uniform vec2 uBend;uniform float uT;\n' + s.vertexShader, f = 'uniform vec3 uRim;uniform float uT;\n' + s.fragmentShader;
     if (fx.sway) v = 'attribute float sw;\n' + v.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x += sin(uT*1.7+position.z*.45+position.x*.3)*sw;transformed.y += sin(uT*2.3+position.x*.7+position.z*.5)*sw*.4;');
+    if (fx.clip) {
+      s.uniforms.uClip = fx.clip;
+      v = 'varying vec3 vC;\n' + v.replace('#include <project_vertex>', 'vC=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
+      f = 'varying vec3 vC;uniform vec4 uClip;\n' + f.replace('#include <color_fragment>', 'if(dot(vC,uClip.xyz)+uClip.w<0.)discard;\n#include <color_fragment>');
+    }
     if (fx.water) {
       v = 'varying vec2 vL;\n' + v.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=(modelMatrix*vec4(position,0.)).xz;');
       f = 'varying vec2 vL;\n' + f.replace('#include <color_fragment>', `float q=vL.y*.20944,b=sin(q*7.-uT*1.3+sin(vL.x*.55+uT*.4)*1.8),a=sin(vL.x*.8+sin(q*4.+uT)*1.7+uT*.6);
@@ -177,7 +182,6 @@ const mat = (M, o, fx = {}) => {
   return m;
 };
 const SOLID = mat(T.MeshLambertMaterial, { vertexColors: true }, { rim: 1 });
-const LAND = mat(T.MeshLambertMaterial, { vertexColors: true }, { sway: 1 });
 const GLOW = mat(T.MeshBasicMaterial, { vertexColors: true });
 const WATER = mat(T.MeshBasicMaterial, {}, { water: 1 });
 
@@ -213,7 +217,7 @@ const merge = parts => {
   return g;
 };
 const mesh = (g, m = SOLID, cast = true) => {
-  const o = new T.Mesh(g, m); o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = m === SOLID || m === LAND; return o;
+  const o = new T.Mesh(g, m); o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = m === SOLID; return o;
 };
 const make = (...parts) => mesh(merge(parts));
 
@@ -321,29 +325,109 @@ const buildSeg = kind => {
 };
 const ZONES = [['Sakurový sad', ['plain', 'gate', 'house', 'plain2', 'bridge', 'plain']], ['Lampiónové mestečko', ['town', 'pagoda', 'town2', 'gate', 'town']], ['Jazerné záhrady', ['bridge', 'lake', 'lake', 'lake', 'pagoda']], ['Bambusový háj', ['bamboo', 'gates', 'bamboo2', 'bamboo', 'gates']]];
 const VARS = {}; for (const z of ZONES) for (const k of z[1]) VARS[k] ||= buildSeg(k.replace(/\d/, ''));
+// ---------- ďalšie svety za odbočkami ----------
+const MAPLE = ['#e8602c', '#d8432b', '#f08a2e', '#c93a2a', '#eda233'], MTIPS = ['#ffd27a', '#ffb45a', '#ffe39a'];
+const fir = (x, z, s) => { const a = [p(taper, '#5c4038', x, .8 * s, z, .26 * s, 1.6 * s, .26 * s)]; for (let i = 0; i < 4; i++) a.push(F(p(cone, pick(['#2f6f73', '#3a7f7c', '#2a6270']), x, (1.9 + i * 1.05) * s, z, (1.75 - i * .38) * s, 1.7 * s, (1.75 - i * .38) * s, 0, rnd(0, 3)), null, .02 * i), F(p(cone, '#dbeaf7', x, (2.12 + i * 1.05) * s, z, (1.45 - i * .33) * s, 1.32 * s, (1.45 - i * .33) * s, 0, rnd(0, 3)), '#ffffff', .02 * i)); return a; };
+const crystal = (x, z, s) => [0, 1, 2, 3].map(i => F(p(blade, pick(['#7fd4f2', '#a5e6ff', '#8fb8ff']), x + Math.cos(i * 1.8) * .5 * s, (i ? .8 : 1.5) * s, z + Math.sin(i * 1.8) * .5 * s, .42 * s, (i ? 1.2 : 2.2) * s, .42 * s, rnd(-.3, .3), rnd(0, 2), rnd(-.3, .3)), '#f2fcff'));
+const TH = [
+  { turf: '#a3d47d', side: '#ffc1d4', curb: '#918c9b', base: '#b99fa6', tiles: ['#efdfd9', '#e3d0cc', '#f5e9e2'], bits: PINKS, mound: '#ffc6d6', bush: [GREENS, '#a5d67c'], tree: (x, z, s) => tree(x, z, s) },
+  { turf: '#d9b257', side: '#e98b45', curb: '#8a6f63', base: '#8f7468', tiles: ['#d9c3a5', '#cbb091', '#e3d0b4'], bits: MAPLE, mound: '#f0c668', bush: [['#c9772e', '#b8892f', '#a85a2b'], '#f3c65f'], tree: (x, z, s) => tree(x, z, s, MAPLE, MTIPS) },
+  { turf: '#e6f0fa', side: '#cfe2f4', curb: '#8b9bb5', base: '#8fa3c0', tiles: ['#c3d3e6', '#b3c6de', '#d2dfee'], bits: ['#ffffff', '#e8f4ff'], mound: '#ffffff', bush: [['#c9dcef', '#d8e8f6'], '#ffffff'], tree: fir }
+];
+// cr = úsek pri zákrute { leg: 'A1'|'A2'|'B1'|'B2', d }: stromy sa vyhnú uhlopriečke, kde sa obe ramená stretnú
+const buildWild = (w, kind, cr) => {
+  const t = TH[w], L = { a: [], g: [], h: [], water: null }, a = L.a, cz = cr && cr.leg[1] === '1' ? -30 : 0;
+  const z1 = cr && cr.leg === 'B1' ? 40 : 0, z2 = cr && cr.leg === 'A2' ? -70 : -30, len = z1 - z2, mid = (z1 + z2) / 2;
+  const free = (x, z, m = 4) => { if (!cr) return true; const q = z - cz; return Math.hypot(x, q) > 13 && (cr.leg[0] === 'A' ? q - cr.d * x > m : q + cr.d * x < -m); };
+  for (const s of [-1, 1]) a.push(p(box, t.turf, s * 36, -.55, mid, 60, 1, len), p(box, t.side, s * 5.6, -.5, mid, 3.2, 1.02, len), p(box, t.curb, s * 4.1, -.34, mid, .5, 1.06, len));
+  a.push(p(box, t.base, 0, -.55, mid, 7.8, 1, len));
+  for (let i = 0; i < 12; i++) for (let l = -1; l < 2; l++) { const c = pick(t.tiles), z = -1.25 - i * 2.5; if (i % 2) a.push(p(box, c, l * LANE - .57, -.04, z, 1.08, .13, 2.38), p(box, c, l * LANE + .57, -.04, z, 1.08, .13, 2.38)); else a.push(p(box, c, l * LANE, -.04, z, 2.24, .12, 2.38)); }
+  for (let i = 0; i < 20; i++) a.push(p(cy6, pick(t.bits), rnd(-3.8, 3.8), .03, rnd(-29, -1), rnd(.07, .24), .02, rnd(.07, .2)));
+  for (const s of [-1, 1]) {
+    for (let z = -4; z > -30; z -= 7.5) {
+      const x = s * rnd(7.8, 9.2); if (free(x, z) && !(kind === 'farm' && z < -8 && z > -24)) a.push(...t.tree(x, z + rnd(-1, 1), rnd(.9, 1.25)));
+      const x2 = s * rnd(15, 23); if ((z === -4 || z === -19) && free(x2, z, 6)) a.push(...t.tree(x2, z, rnd(1.3, 1.9)));
+      if (!cr) a.push(F(p(leaf, t.turf, s * rnd(28, 38), -.6, z, rnd(6, 10), rnd(2, 5), rnd(5, 8)), t.mound));
+    }
+    for (let i = 0; i < 9; i++) { const x = s * rnd(6.3, 13), z = rnd(-29, -1); if (free(x, z)) a.push(i < 6 ? F(p(leaf, pick(t.bush[0]), x, .12, z, rnd(.4, .9), rnd(.3, .65), rnd(.4, .9)), t.bush[1], .02) : p(leaf, w === 2 ? '#a9bbd3' : '#938a92', x, .1, z, rnd(.4, .9), rnd(.3, .6), rnd(.4, .8), 0, rnd(0, 3))); }
+    if (!cr || free(s * 5.4, -3.5, 1)) lamp(s * 5.4, -3.5, L); if (!cr) lamp(s * 5.4, -18.5, L);
+  }
+  if (kind === 'farm') for (const s of [-1, 1]) {
+    for (let i = 0; i < 3; i++) a.push(p(cyl, '#e9b949', s * (8.6 + i % 2 * 2.2), .95, -11 - i * 4.4, .95, 1.7, .95, 0, 0, 1.57), p(cyl, '#c98f2e', s * (8.6 + i % 2 * 2.2), .95, -11 - i * 4.4, .55, 1.74, .55, 0, 0, 1.57));
+    for (let i = 0; i < 9; i++) { const x = s * rnd(6.4, 12), z = rnd(-24, -8), k = rnd(.28, .55); for (let j = 0; j < 3; j++) a.push(p(ball, j % 2 ? '#f07a22' : '#e0651a', x, k * .7, z, k * (j === 1 ? .7 : 1), k * .76, k * (j === 0 ? .7 : 1), 0, j)); a.push(p(cy6, '#5f8a3c', x, k * 1.5, z, .05, .25, .05, .2)); }
+    a.push(p(cy6, '#7a4536', s * 12.5, 1.3, -20, .09, 2.6, .09), p(box, '#5b6fc4', s * 12.5, 1.75, -20, .75, 1, .35), p(box, '#5b6fc4', s * 12.5, 2, -20, 2.2, .28, .28), p(ball, '#f3d9a4', s * 12.5, 2.65, -20, .4), p(cone, '#c98f2e', s * 12.5, 3.1, -20, .7, .7, .7));
+  }
+  if (kind === 'mill') { const x = -14, z = -15; a.push(p(taper, '#f5e6cc', x, 4, z, 3.2, 8, 3.2), p(cone, '#a33a2a', x, 9, z, 2.5, 2.4, 2.5), p(box, '#7a4536', x + 2.8, 1.2, z, .5, 2.4, 1.5), p(cyl, '#7a4536', x + 2.4, 7.4, z, .3, 1.2, .3, 0, 0, 1.57));
+    for (let i = 0; i < 4; i++) { const q = i * 1.571 + .5; a.push(p(box, '#7a4536', x + 3, 7.4 + Math.cos(q) * 2.3, z + Math.sin(q) * 2.3, .12, 4.6, .16, q), p(box, '#fff1dd', x + 3.05, 7.4 + Math.cos(q) * 2.7 - Math.sin(q) * .5, z + Math.sin(q) * 2.7 + Math.cos(q) * .5, .06, 3.4, .9, q)); }
+    L.g.push(p(box, '#ffe08a', x + 2.1, 4.8, z, .3, .9, .8)); L.h.push(x + 2.6, 4.8, z); }
+  if (kind === 'cliff') for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -2.5 - i * 5, h = rnd(6, 13); a.push(F(p(leaf, pick(['#9a6a52', '#a87a5c', '#8a5c4a']), s * rnd(17, 20), h * .3, z, rnd(3.4, 5), h, rnd(3, 4.4), 0, rnd(0, 3)), '#e0b080')); }
+  if (kind === 'cabin') for (const s of [-1, 1]) { const x = s * 14, z = -14 + s * 2; for (let i = 0; i < 6; i++) a.push(p(cy6, i % 2 ? '#8a5a44' : '#9c6850', x, .4 + i * .52, z, .3, 5.4, .3, 1.57), p(cy6, i % 2 ? '#8a5a44' : '#9c6850', x, .4 + i * .52, z + 2.5, .3, 4.6, .3, 0, 0, 1.57)); a.push(p(box, '#7f4f3d', x, 1.7, z, 4, 3.2, 4.8), p(roof, '#f7fbff', x, 4.6, z, 4.4, 2.7, 4.9, 0, .785), p(box, '#7d8596', x + s, 5.2, z + 1, .8, 2.2, .8), p(box, '#fff', x + s, 6.35, z + 1, .95, .2, .95)); L.g.push(p(box, '#ffd36a', x - s * 2.36, 1.8, z - 1, .06, 1, 1), p(box, '#ffd36a', x - s * 2.36, 1.8, z + 1.1, .06, 1, 1)); L.h.push(x - s * 2.6, 1.8, z); }
+  if (kind === 'snowmen') for (const s of [-1, 1]) for (const z of [-9, -22]) { const x = s * 6.9; a.push(p(fine, '#fff', x, .6, z, .75, .68, .75), p(fine, '#fff', x, 1.55, z, .54), p(fine, '#fff', x, 2.3, z, .4), p(cone, '#ff8a1f', x - s * .3, 2.3, z + .4, .08, .5, .08, 1.5, 0, 0), p(ball, PLUM, x - .14, 2.42, z + .37, .05), p(ball, PLUM, x + .14, 2.42, z + .37, .05), p(cyl, '#d8392b', x, 1.97, z, .42, .16, .42), p(cyl, '#33405e', x, 2.63, z, .5, .06, .5), p(cyl, '#33405e', x, 2.88, z, .32, .5, .32), p(cy6, '#5c4038', x + .75, 1.75, z, .04, .9, .04, 0, 0, -1), p(cy6, '#5c4038', x - .75, 1.75, z, .04, .9, .04, 0, 0, 1)); }
+  if (kind === 'ice') { for (const s of [-1, 1]) { a.push(p(box, '#9fdcf2', s * 21, -.02, -15, 26, .06, 28)); for (let i = 0; i < 6; i++) a.push(p(box, '#e8faff', s * rnd(11, 32), .02, rnd(-27, -3), rnd(2, 6), .03, .12, 0, rnd(0, 3))); for (let i = 0; i < 4; i++) a.push(...crystal(s * rnd(7.5, 14), -4 - i * 7, rnd(.8, 1.7))); }
+    const arc = new T.TorusGeometry(1, .09, 7, 18, 3.1416); for (const z of [-8, -23]) a.push(F(p(arc, '#7fcdf0', 0, 0, z, 6.3, 10.6, 9), '#f2fcff')); }
+  const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(L.h, 3));
+  return { a: merge(a), g: L.g.length ? merge(L.g) : null, h: L.h.length ? hg : null, w: null };
+};
+const WORLDS = [
+  { name: 'Sakurová krajina', zones: ZONES, dir: 1, tint: { h: [1, 1, 1], fog: [1, 1, 1] }, p1: '#ff4d7a', p2: '#ffccdd' },
+  { name: 'Javorové hory', dir: -1, tint: { h: [1.02, .78, .3], fog: [1.02, .95, .78] }, p1: '#e0431a', p2: '#ffc24a', zones: [['Javorový les', ['maple', 'mill', 'cliff', 'maple']], ['Tekvicové polia', ['farm', 'maple', 'farm', 'mill']]] },
+  { name: 'Snehové kráľovstvo', dir: 1, tint: { h: [.72, 1.22, 1.32], fog: [.86, 1.03, 1.12] }, p1: '#cfe6ff', p2: '#ffffff', zones: [['Zasnežený les', ['firs', 'snowmen', 'cabin', 'firs']], ['Ľadové jazero', ['ice', 'firs', 'ice', 'cabin']]] }
+];
+for (const w of [1, 2]) for (const z of WORLDS[w].zones) for (const k of z[1]) VARS[k] ||= buildWild(w, k);
+WORLDS.forEach((W, w) => { for (const l of ['A1', 'A2']) VARS[l + w] = buildWild(w, '', { leg: l, d: W.dir }); for (const l of ['B1', 'B2']) VARS[l + w] = buildWild((w + 1) % 3, '', { leg: l, d: W.dir }); VARS['dry' + w] = w ? VARS[W.zones[0][1][0]] : VARS.plain; });
+const LANDS = [0, 1].map(() => { const u = { value: new T.Vector4(0, 0, 0, 1) }, m = mat(T.MeshLambertMaterial, { vertexColors: true }, { sway: 1, clip: u }); m.clip = u; return m; });
+// Dve ramená trate. Herná logika pozná len vzdialenosť po trati; do pravého uhla ich skladajú matice.
+const legs = [0, 1].map(() => { const g = new T.Group(); g.matrixAutoUpdate = false; scene.add(g); return g; });
+const TR = 6;   // polomer, po ktorom sa prejde roh
+let cur = 0, world = 0, turn = null, segNo = 0, wantTurn = false, tintK = 0;   // turn = { z: roh na trati, d: smer, to: svet, n }
 const segs = [], sea = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-let segNo = 0;
-const dress = s => {
-  const zi = (segNo / 11 | 0) % 4, ks = ZONES[zi][1], v = VARS[ks[segNo % 11 % ks.length]]; segNo++; s.zone = zi;
-  s.a.geometry = v.a; if (s.g.visible = !!v.g) s.g.geometry = v.g; if (s.h.visible = !!v.h) s.h.geometry = v.h;
+const setLeg = (s, l) => { legs[l].add(s.o); s.a.material = LANDS[l]; };
+const fill = (s, v, zi) => {
+  s.zone = zi; s.a.geometry = v.a; if (s.g.visible = !!v.g) s.g.geometry = v.g; if (s.h.visible = !!v.h) s.h.geometry = v.h;
   if (s.w.visible = !!v.w) { s.w.scale.set(140, 1, v.w[0]); s.w.position.set(0, -1.3, v.w[1]); }
 };
-for (let i = 0; i < NSEG; i++) {
-  const s = { o: new T.Group(), a: mesh(VARS.plain.a, LAND), g: mesh(VARS.plain.g, GLOW, false), h: new T.Points(VARS.plain.h, HALO), w: mesh(sea, WATER, false) };
-  s.h.frustumCulled = false; s.h.renderOrder = 8; s.o.add(s.a, s.g, s.h, s.w); s.o.position.z = SEG - i * SEG; dress(s); scene.add(s.o); segs.push(s);
-}
+const newSeg = () => { const s = { o: new T.Group(), a: mesh(VARS.plain.a, LANDS[0]), g: mesh(VARS.plain.g, GLOW, false), h: new T.Points(VARS.plain.h, HALO), w: mesh(sea, WATER, false) }; s.a.receiveShadow = true; s.h.frustumCulled = false; s.h.renderOrder = 8; s.o.add(s.a, s.g, s.h, s.w); return s; };
+const xa = newSeg(), xb = newSeg(); xa.o.visible = xb.o.visible = false;
+const dress = s => {
+  if (wantTurn && !turn) { wantTurn = false; turn = { z: s.o.position.z - SEG * 2, d: WORLDS[world].dir, from: world, to: (world + 1) % 3, n: 0 }; }
+  if (turn && turn.n < 4) {   // úsek pred rohom, roh, prvé dva za ním
+    const n = turn.n++; setLeg(s, n < 2 ? cur : 1 - cur);
+    if (n === 1) { fill(xa, VARS['A2' + turn.from], s.zone); fill(xb, VARS['B1' + turn.from], s.zone); setLeg(xa, cur); setLeg(xb, 1 - cur); xa.o.visible = xb.o.visible = sign.visible = true; legs[cur].add(sign); sign.rotation.y = 0; sign.scale.x = turn.d; }
+    if (n === 2) segNo = 0;
+    return fill(s, [VARS['dry' + turn.from], VARS['A1' + turn.from], VARS['B2' + turn.from], VARS['dry' + turn.to]][n], n < 2 ? 'x' : turn.to + '-0');
+  }
+  setLeg(s, turn ? 1 - cur : cur);
+  const w = turn ? turn.to : world, Z = WORLDS[w].zones, zi = (segNo / 11 | 0) % Z.length, ks = Z[zi][1]; fill(s, VARS[ks[segNo % 11 % ks.length]], w + '-' + zi); segNo++;
+};
+const sign = make(...[-3.4, 3.4].flatMap(x => [p(cyl, '#6b3f3a', x, 1.5, 0, .2, 3.4, .2), p(ball, '#f7c548', x, 3.3, 0, .28)]), p(box, PLUM, 0, 2, -.05, 8.6, 1.9, .2), p(box, '#fff6ea', 0, 2, 0, 8.3, 1.6, .2),
+  ...[-2.7, -.9, .9, 2.7].flatMap(x => [p(box, VERM, x + .12, 2.3, .12, .95, .34, .1, 0, 0, -.72), p(box, VERM, x + .12, 1.7, .12, .95, .34, .1, 0, 0, .72)]));
+sign.visible = false; sign.material = sign.material.clone(); Object.assign(sign.material, { side: T.DoubleSide, onBeforeCompile: SOLID.onBeforeCompile, customProgramCacheKey: SOLID.customProgramCacheKey });
+for (let i = 0; i < NSEG; i++) { const s = newSeg(); s.o.position.z = SEG - i * SEG; segs.push(s); dress(s); }
+const redress = () => { segNo = 0; turn = null; wantTurn = false; world = 0; xa.o.visible = xb.o.visible = sign.visible = false; segs.forEach(dress); legs.forEach(l => l.matrix.identity()); LANDS.forEach(m => m.clip.value.set(0, 0, 0, 1)); };
+const mM = new T.Matrix4(), mW = new T.Matrix4(), mT = new T.Matrix4(), pl = new T.Plane();
+// Postaví ramená voči hráčovi: pred rohom, počas oblúka aj po ňom
+const bendTrack = () => {
+  if (!turn) return 0;
+  const { z, d } = turn, u = clamp((TR + z) / (2 * TR), 0, 1), th = u * Math.PI / 2, A = legs[cur], B = legs[1 - cur];
+  mW.identity(); if (u > 0) mW.makeRotationY(-d * th).setPosition(d * TR * (1 - Math.cos(th)), 0, z + TR - TR * Math.sin(th)).invert();
+  mM.makeRotationY(-d * Math.PI / 2).setPosition(0, 0, z).multiply(mT.makeTranslation(0, 0, -z));
+  A.matrix.copy(mW); B.matrix.copy(mW).multiply(mM);
+  const cp = (l, nx, nz, c) => { pl.normal.set(nx, 0, nz).normalize(); pl.constant = c / Math.SQRT2; pl.applyMatrix4(legs[l].matrix); LANDS[l].clip.value.set(pl.normal.x, 0, pl.normal.z, pl.constant); };
+  cp(cur, -d, 1, -z); cp(1 - cur, -d, -1, z);
+  return u;
+};
 
 // ---------- obloha, hory, oblaky ----------
-const skyU = { a: { value: new T.Color() }, b: { value: new T.Color() }, sc: { value: new T.Color() }, n: { value: 0 }, uT, sd: { value: new T.Vector3(-150, 190, -640).normalize() } };
+const skyU = { a: { value: new T.Color() }, b: { value: new T.Color() }, sc: { value: new T.Color() }, n: { value: 0 }, sf: { value: 1 }, uT, sd: { value: new T.Vector3(-150, 190, -640).normalize() } };
 const sky = new T.Mesh(new T.SphereGeometry(850, 24, 16), new T.ShaderMaterial({
   side: T.BackSide, depthWrite: false, fog: false, uniforms: skyU,
   vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec3 v;uniform vec3 a,b,sc,sd;uniform float n,uT;
+  fragmentShader: `varying vec3 v;uniform vec3 a,b,sc,sd;uniform float n,uT,sf;
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
   void main(){vec3 d=normalize(v),c=mix(b,a,smoothstep(-.02,.42,d.y));
   float r=length(d-sd),an=atan(d.y-sd.y,d.x-sd.x);
-  c+=sc*(.34*exp(-r*5.)+.12*(1.-n)*smoothstep(.75,.0,r)*(.5+.5*sin(an*11.+uT*.12)));
-  c=mix(c,sc,smoothstep(.081,.076,r));c+=sc*.25*smoothstep(.13,.076,r);
+  c+=sf*sc*(.34*exp(-r*5.)+.12*(1.-n)*smoothstep(.75,.0,r)*(.5+.5*sin(an*11.+uT*.12)));
+  c=mix(c,sc,sf*smoothstep(.081,.076,r));c+=sf*sc*.25*smoothstep(.13,.076,r);
   if(n>.01){vec2 q=d.xy*75.;float k=h(floor(q));c+=n*step(.975,k)*smoothstep(.32,.0,length(fract(q)-.5))*(.6+.4*sin(uT*3.+k*900.))*smoothstep(.05,.25,d.y);}
   gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`
 }));
@@ -361,7 +445,8 @@ for (const m of [mount, cap]) m.position.set(70, -50, -600);
 const ridge = (n, y, z, s) => { const a = []; for (let i = 0; i < n; i++) { const x = (i / (n - 1) - .5) * 950; a.push(F(p(leaf, '#d9d9d9', x, y + 16 * Math.sin(i * .8) + rnd(-4, 4), z, s * rnd(.9, 1.4), s * rnd(.7, 1), s * .5), '#fff')); } return new T.Mesh(merge(a), far()); };
 const hills = [ridge(22, -52, -430, 46), ridge(30, -50, -330, 26)];
 const clouds = [0, 1].map(k => { const a = []; for (let i = 0; i < 7; i++) { const x = (i - 3) * 150 + rnd(-40, 40), y = rnd(95, 210); for (let j = 0; j < 6; j++) a.push(F(p(leaf, '#d4d0de', x + (j - 2.5) * 15, y + rnd(-3, 5) - Math.abs(j - 2.5) * 2.5, 0, rnd(13, 20), rnd(7, 12), 6), '#fff')); } const m = new T.Mesh(merge(a), far()); m.position.z = -520 - k * 60; return m; });
-const back = [mount, cap, ...hills, ...clouds]; back.forEach(m => { m.frustumCulled = false; m.renderOrder = 4; scene.add(m); });
+const back = [mount, cap, ...hills, ...clouds]; back.forEach(m => { m.frustumCulled = false; m.renderOrder = 4; });
+const far1 = new T.Group(), far2 = new T.Group(); far1.add(...back); for (const m of [mount, cap, ...hills]) { const c = m.clone(); far2.add(c); } far2.visible = false; scene.add(far1, far2);
 
 // deň -> západ slnka -> noc
 const MOODS = [
@@ -372,10 +457,12 @@ const MOODS = [
 for (const m of MOODS) for (const k in m) if (typeof m[k] === 'string') m[k] = new T.Color(m[k]);
 let mk = -1;
 const mood = d => {
-  const t = d / 650, i = Math.floor(t) % 3, A = MOODS[i], B = MOODS[(i + 1) % 3], k = clamp((t % 1 - .7) / .3, 0, 1), key = i + k; if (key === mk) return; mk = key;
+  const t = d / 650, i = Math.floor(t) % 3, A = MOODS[i], B = MOODS[(i + 1) % 3], k = clamp((t % 1 - .7) / .3, 0, 1), key = i + k + tintK * 10 + world * 100; if (key === mk) return; mk = key;
   const mix = (c, key) => c.lerpColors(A[key], B[key], k), num = key => A[key] + (B[key] - A[key]) * k;
   mix(skyU.a.value, 'a'); mix(skyU.b.value, 'b'); mix(skyU.sc.value, 'disc'); mix(scene.fog.color, 'fog'); mix(sun.color, 'sun'); mix(uRim.value, 'sun'); mix(hemi.color, 'hs'); mix(hemi.groundColor, 'hg');
   mix(mount.material.color, 'm'); mix(cap.material.color, 'cap'); mix(hills[0].material.color, 'h'); mix(hills[1].material.color, 'h2'); mix(WATER.color, 'w'); clouds.forEach(c => mix(c.material.color, 'cl'));
+  const tw = WORLDS[world].tint, tn = WORLDS[turn ? turn.to : world].tint, ti = (c, n) => { c.r *= tw[n][0] + (tn[n][0] - tw[n][0]) * tintK; c.g *= tw[n][1] + (tn[n][1] - tw[n][1]) * tintK; c.b *= tw[n][2] + (tn[n][2] - tw[n][2]) * tintK; };
+  hills.forEach(m => ti(m.material.color, 'h')); ti(scene.fog.color, 'fog'); ti(skyU.b.value, 'fog'); ti(hemi.groundColor, 'fog');
   sun.intensity = num('si'); hemi.intensity = num('hi'); skyU.n.value = num('n'); HALO.opacity = num('gl') * .8; flies.material.uniforms.al.value = .25 + num('n') * .75;
 };
 
@@ -386,12 +473,12 @@ const field = (geo, n, box3, vert, frag, uni, add) => {
   g.setAttribute('off', new T.InstancedBufferAttribute(o, 3)); g.setAttribute('rs', new T.InstancedBufferAttribute(r, 3)); g.instanceCount = n;
   const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { uBend: bend, uT, uScroll, uSpeed, uRim, al: { value: 1 }, ...uni }, side: T.DoubleSide, transparent: !!add, depthWrite: !add, blending: add ? T.AdditiveBlending : T.NormalBlending,
     vertexShader: `attribute vec3 off,rs;uniform vec2 uBend;uniform float uT,uScroll,uSpeed;varying vec3 vr;varying vec2 vq;void main(){vr=rs;vq=position.xy;vec3 o=off,q=position;vec4 mvPosition;${vert}${BEND}}`,
-    fragmentShader: `varying vec3 vr;varying vec2 vq;uniform float al,uSpeed;uniform vec3 uRim;void main(){${frag}\n#include <colorspace_fragment>\n}` }));
+    fragmentShader: `varying vec3 vr;varying vec2 vq;uniform float al,uSpeed;uniform vec3 uRim${uni && uni.p1 ? ',p1,p2' : ''};void main(){${frag}\n#include <colorspace_fragment>\n}` }));
   m.frustumCulled = false; m.renderOrder = add ? 9 : 3; m.userData.n = n; scene.add(m); return m;
 };
 const petals = field(new T.CircleGeometry(.15, 6).scale(1, .72, 1), small ? 170 : 320, [16, 14], `o.y=mod(off.y-uT*(.6+rs.x),14.);o.x+=sin(uT*(.6+rs.y)+rs.z*6.)*1.3;o.z=mod(off.z+uScroll+uT*.4,56.)-48.;
   float a=uT*(1.+rs.x*2.)+rs.y*6.,b=uT*.8+rs.z*6.;q.yz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.yz;q.xy=mat2(cos(b),sin(b),-sin(b),cos(b))*q.xy;q.z*=1.+uSpeed*2.5;mvPosition=modelViewMatrix*vec4(o+q,1.);`,
-  'gl_FragColor=vec4(mix(vec3(1.,.3,.48),vec3(1.,.8,.87),clamp(vr.x+vq.x*3.,0.,1.))*(.45+.6*uRim),1.);');
+  'gl_FragColor=vec4(mix(p1,p2,clamp(vr.x+vq.x*3.,0.,1.))*(.45+.6*uRim),1.);', { p1: { value: new T.Color('#ff4d7a') }, p2: { value: new T.Color('#ffccdd') } });
 const flies = field(new T.PlaneGeometry(1, 1), small ? 40 : 70, [13, 9], `o.y=1.+mod(off.y+uT*(.15+.3*rs.x),9.);o.x+=sin(uT*(.4+rs.y)+rs.z*6.)*1.5;o.z=mod(off.z+uScroll,56.)-50.;mvPosition=modelViewMatrix*vec4(o,1.);mvPosition.xy+=q.xy*(.25+.35*rs.x);`,
   'float d=max(0.,1.-length(vq)*2.);gl_FragColor=vec4(vec3(1.,.75,.35),d*d*al);', {}, 1);
 const streaks = field(new T.PlaneGeometry(.035, 1).rotateX(-Math.PI / 2), 44, [1, 1], `float an=off.x*3.;o=vec3(sign(off.x)*(4.6+rs.x*7.),.4+rs.y*8.,mod(off.z+uScroll*2.,56.)-46.);q.z*=3.+uSpeed*7.;mvPosition=modelViewMatrix*vec4(o+q,1.);`,
@@ -545,16 +632,16 @@ const TYPES = {
 const pool = {}; let items = [];
 const spawn = (type, lane, z) => {
   const t = TYPES[type], o = (pool[type] ||= []).pop() || mesh(t.g[0]);
-  o.geometry = pick(t.g); o.visible = true; o.rotation.set(0, 0, 0); o.position.set(lane * LANE, 0, z); scene.add(o);
+  o.geometry = pick(t.g); o.visible = true; o.rotation.set(0, 0, 0); o.position.set(lane * LANE, 0, z); legs[turn && z < turn.z ? 1 - cur : cur].add(o);
   items.push({ type, lane, z, len: t.len, o, hit: false });
 };
-const retire = i => { scene.remove(i.o); pool[i.type].push(i.o); };
+const retire = i => { i.o.removeFromParent(); pool[i.type].push(i.o); };
 
 // kvetinové mince
-const CN = 260, coinM = new T.InstancedMesh(merge([...[0, 1, 2, 3, 4].map(i => F(p(ball, '#f59a00', Math.sin(i * 1.257) * .2, Math.cos(i * 1.257) * .2, 0, .19, .19, .075), '#ffd84a')), p(ball, '#fff3c0', 0, 0, 0, .13, .13, .11)]), mat(T.MeshLambertMaterial, { vertexColors: true, emissive: '#8a4a00' }, { rim: 1 }), CN);
+const seed = new T.SphereGeometry(1, 8, 5), CN = 460, coinM = new T.InstancedMesh(merge([...[0, 1, 2, 3, 4].map(i => F(p(seed, '#f59a00', Math.sin(i * 1.257) * .2, Math.cos(i * 1.257) * .2, 0, .19, .19, .075), '#ffd84a')), p(seed, '#fff3c0', 0, 0, 0, .13, .13, .11)]), mat(T.MeshLambertMaterial, { vertexColors: true, emissive: '#8a4a00' }, { rim: 1 }), CN);
 coinM.frustumCulled = false; scene.add(coinM);
 let coins = [];
-const coin = (lane, y, z) => { if (coins.length < CN) coins.push({ x: lane * LANE, y, z }); };
+const coin = (lane, y, z) => { if (coins.length < CN && !(turn && Math.abs(z - turn.z) < 9)) coins.push({ x: lane * LANE, y, z }); };
 
 // bonusy
 const BON = {
@@ -615,10 +702,15 @@ const music = () => {
 const G = { mode: 'menu', dist: 0, score: 0, coins: 0, speed: 0, lane: 0, from: 0, x: 0, y: 0, vy: 0, air: false, slide: 0, stumble: 0, safe: 0, bounce: 0, pw: {}, gen: 0, lastSafe: 0, carts: [], rows: 0, nextBon: 6, t: 0, shake: 0, dead: 0, jb: 0, coy: 0 };
 const say = (s, ms = 1300) => { const m = $('msg'); m.textContent = s; m.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => m.style.opacity = 0, ms); };
 const clear = () => { items.forEach(retire); items = []; coins = []; if (bonus) BON[bonus.k][2].visible = false; bonus = null; };
-const reset = () => { clear(); Object.assign(G, { dist: 0, score: 0, coins: 0, speed: 14, lane: 0, from: 0, x: 0, y: 0, vy: 0, air: false, slide: 0, stumble: 2.2, safe: 0, bounce: 0, pw: {}, gen: -38, lastSafe: 0, carts: [], rows: 0, nextBon: 6, shake: 0, dead: 0, jb: 0, coy: 0 }); };
+const reset = () => { clear(); Object.assign(G, { dist: 0, score: 0, coins: 0, speed: 14, lane: 0, from: 0, x: 0, y: 0, vy: 0, air: false, slide: 0, stumble: 2.2, safe: 0, bounce: 0, pw: {}, gen: -38, lastSafe: 0, carts: [], rows: 0, nextBon: 6, shake: 0, dead: 0, jb: 0, coy: 0, play: 0, nextTurn: 60, warned: false }); if (world || turn || segs[0].zone === 'x') { redress(); far1.rotation.y = sky.rotation.y = 0; far2.visible = false; tintK = 0; skyU.sf.value = 1; tintPetals(); } };
+const tintPetals = () => { const W = WORLDS[world], u = petals.material.uniforms; u.p1.value.set(W.p1); u.p2.value.set(W.p2); };
 
 // ---------- generátor trate: v každom rade je vždy aspoň jeden priechodný pruh ----------
 const row = () => {
+  if (turn && G.gen < turn.z + 42 && G.gen > turn.z - 20) {   // okolie rohu bez prekážok, len kvety
+    for (let z = G.gen; z > turn.z - 26; z -= 1.7) coin(0, .8, z);
+    G.gen = turn.z - 30; G.lastSafe = 0; G.carts = []; G.rows++; return;
+  }
   const z = G.gen, hard = clamp(G.dist / 2200, 0, 1), safe = clamp(G.lastSafe + pick([-1, 0, 1]), -1, 1), carts = [];
   let len = 1;
   for (let l = -1; l < 2; l++) {
@@ -629,11 +721,15 @@ const row = () => {
       const n = Math.random() < .4 ? 2 : 1;
       spawn('ramp', l, z); for (let i = 0; i < n; i++) spawn('cart', l, z - 5 - i * 8);
       carts.push(l); len = Math.max(len, 5 + n * 8);
-      for (let i = 0; i < 3 + n * 4; i++) coin(l, i < 3 ? 1.2 + i * .85 : TOP + .8, z - 1.2 - i * 1.8);
+      for (let i = 0; i < 3 + n * 5; i++) coin(l, i < 3 ? 1.2 + i * .85 : TOP + .8, z - 1.2 - i * 1.55);
     } else if (t) { spawn(t, l, z); if (t === 'cart') { carts.push(l); len = Math.max(len, 8); } }
+    if (l !== safe && !t && Math.random() < .6) for (let i = 0; i < 6; i++) coin(l, .8, z - i * 1.7);
     if (l === safe && t !== 'ramp') for (let i = -3; i < 4; i++) coin(l, t === 'low' ? .9 + 2 * (1 - i * i / 9) : .8, z - .3 - i * (t === 'low' ? G.speed * .1 : 1.7));
   }
   const gap = G.speed * .78 + 7;
+  // stuha kvetov v medzere, občas rovno trojitá
+  const wide = Math.random() < .16, from = z - len - 5, to = z - len - gap + 7;
+  for (let q = from; q > to; q -= 1.7) for (let l = -1; l < 2; l++) if (wide || l === safe) coin(l, .8, q);
   if (--G.nextBon <= 0 && !bonus && !G.pw.kite) { bonus = { k: pick(Object.keys(BON)), x: safe * LANE, z: z - len - gap * .5 }; G.nextBon = 7 + Math.random() * 5 | 0; }
   G.gen = z - len - gap; G.lastSafe = safe; G.carts = carts; G.rows++;
 };
@@ -748,7 +844,8 @@ const hits = step => {
 // ---------- krok hry ----------
 const step = dt => {
   G.speed = Math.min(31, 14 + G.dist * .0065);
-  const v = G.speed * dt; G.dist += v; G.score += v * (G.pw.dbl ? 2 : 1); G.gen += v;
+  const v = G.speed * dt; G.play += dt; if (turn) turn.z += v; if (!turn && !wantTurn && (G.nextTurn - G.play) * G.speed <= 243) wantTurn = true;
+  G.dist += v; G.score += v * (G.pw.dbl ? 2 : 1); G.gen += v;
   for (const k of ['slide', 'stumble', 'safe', 'bounce', 'jb', 'coy']) G[k] = Math.max(0, G[k] - dt);
   for (const k in G.pw) if ((G.pw[k] -= dt) <= 0) { delete G.pw[k]; if (k === 'kite') { G.safe = 1.6; G.air = true; G.vy = 0; } }
   while (G.gen > -170) row();
@@ -780,7 +877,7 @@ const step = dt => {
     const got = Math.abs(bonus.z) < .8 + v && Math.abs(bonus.x - G.x) < 1.1 && G.y < 2.4;
     if (got) {
       G.pw[bonus.k] = dur; say(name + '!'); [523, 659, 784, 1047].forEach((f, i) => AC && tone(f, .2, .14, 'triangle', f, AC.currentTime + i * .07)); burst(G.x, 1.4, 0, 28, ['#fff', '#ffc02e', '#ff86ae']); ring(G.x, 1.3, 0, 3, '#ffd166'); ring(G.x, .06, 0, 4, '#fff', 1);
-      if (bonus.k === 'kite') { let l = G.lane; for (let z = 22; z < G.speed * 5.6; z += 2.1) { if (Math.random() < .12) l = clamp(l + pick([-1, 1]), -1, 1); coin(l, 7, -z); } }
+      if (bonus.k === 'kite') { let l = G.lane; for (let z = 22; z < G.speed * 5.6; z += 2.1) { if (Math.random() < .12) l = clamp(l + pick([-1, 1]), -1, 1); coin(l, 7, -z); if (l) coin(0, 7, -z); } }
     }
     if (got || bonus.z > 9) { o.visible = false; bonus = null; }
   }
@@ -790,7 +887,7 @@ const step = dt => {
 const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); dirty = true; };
 let dirty = true;
 addEventListener('resize', size); quality(q); size();
-const look = new T.Vector3(0, 1.9, -4); let yaw = Math.PI, gz = 9, uiKey = '', lastD = 0, zone = 0, hudT = 0, squash = 0, wasAir = false, foot = 0, fov = 58;
+const look = new T.Vector3(0, 1.9, -4); let yaw = Math.PI, gz = 9, uiKey = '', lastD = 0, zone = '0-0', hudT = 0, squash = 0, wasAir = false, foot = 0, fov = 58;
 cam.position.set(0, 2.3, 5.2);
 const draw = dt => {
   const run = G.mode === 'run', idle = G.mode === 'menu', dying = G.mode === 'dying' || G.mode === 'over', tall = cam.aspect < 1, fly = run && !!G.pw.kite;
@@ -798,19 +895,35 @@ const draw = dt => {
   const sp = run ? clamp((G.speed - 14) / 17, 0, 1) : 0;
   uT.value = calm ? 0 : G.t; uScroll.value = (uScroll.value + adv) % 56; uSpeed.value = damp(uSpeed.value, calm ? 0 : sp, 3, dt);
   streaks.material.uniforms.al.value = damp(streaks.material.uniforms.al.value, calm ? 0 : fly ? .8 : Math.max(0, sp - .12) * .75, 3, dt); streaks.visible = streaks.material.uniforms.al.value > .02;
+  // všetky úseky najprv posunúť, až potom recyklovať (roh sa počíta z polohy úseku)
   for (const s of segs) {
     s.o.position.z += adv; if (s.o.position.z > SEG * 1.4) { s.o.position.z -= NSEG * SEG; dress(s); }
     s.a.castShadow = sceneShadow && s.o.position.z > -32 && s.o.position.z < 34;
-    if (s.o.position.z > 0 && s.o.position.z < SEG && s.zone !== zone) { zone = s.zone; if (run && G.dist > 60) say(ZONES[zone][0], 1800); }
+    if (s.o.position.z > 0 && s.o.position.z < SEG && s.zone !== zone) { if (s.zone !== 'x') { zone = s.zone; const [w, k] = zone.split('-'); if (run && G.dist > 60) say(WORLDS[w].zones[k][0], 1800); } }
   }
-  mood(G.dist); bend.value.x = calm ? 0 : Math.sin(G.dist * .006) * .0011;
+  let tu = 0;
+  if (turn) {
+    tu = bendTrack(); const { z, d } = turn; xa.o.position.z = z; xb.o.position.z = z + SEG; sign.position.set(0, 0, z - 6.6); xa.a.castShadow = xb.a.castShadow = sceneShadow && Math.abs(z) < 50;
+    if (run && !G.warned && z > -G.speed * 2.6) { G.warned = true; say(d > 0 ? 'Odbočka vpravo!' : 'Odbočka vľavo!', 1700); tone(523, .15, .15); setTimeout(() => tone(784, .25, .15), 140); }
+    far1.rotation.y = sky.rotation.y = d * tu * Math.PI / 2; far2.visible = tu > 0; far2.rotation.y = d * (tu - 1) * Math.PI / 2; tintK = tu;
+    if (tu >= 1) {   // nové rameno sa stáva hlavným
+      cur = 1 - cur; world = turn.to; turn = null; tintK = 0; legs[cur].matrix.identity(); LANDS.forEach(m => m.clip.value.set(0, 0, 0, 1));
+      { let n = 0; for (const i of items) if (i.o.parent === legs[cur]) items[n++] = i; else retire(i); items.length = n; }
+      for (const s of segs) if (s.o.parent !== legs[cur]) { s.o.position.z -= NSEG * SEG; dress(s); }
+      xa.o.visible = false; sign.visible = false; far1.rotation.y = sky.rotation.y = 0; far2.visible = false; skyU.sf.value = 0; tintPetals();
+      G.nextTurn += 60; G.warned = false; say(WORLDS[world].name, 2200); burst(G.x, G.y + 1.2, 0, 40, [WORLDS[world].p1, WORLDS[world].p2, '#fff'], 1.3); ring(G.x, G.y + .08, 0, 5, '#fff', 1);
+      zone = world + '-0';
+    }
+  } else if (xb.o.visible) { xb.o.position.z += adv; if (xb.o.position.z > 44) xb.o.visible = false; }
+  skyU.sf.value = Math.min(1, skyU.sf.value + dt * .7);
+  mood(G.dist); bend.value.x = damp(bend.value.x, calm || turn && turn.z > -120 ? 0 : Math.sin(G.dist * .006) * .0011, 2.5, dt);
   clouds.forEach((c, i) => c.position.x = Math.sin(G.t * .008 * (i + 1)) * 60);
 
   // Ňufko
   const ph = G.dist * 1.05, sl = run && G.slide > 0 && !fly, off = G.lane * LANE - G.x;
   if (wasAir && !G.air && run) { squash = 1; ring(G.x, G.y + .06, 0, 1.7, '#fff', 1); } wasAir = G.air; squash = damp(squash, 0, 11, dt);
   yaw = damp(yaw, idle ? Math.PI + Math.sin(G.t * .55) * .75 : 0, idle ? 4 : 9, dt);
-  hero.position.set(G.x, G.y, 0); hero.rotation.set(0, yaw - (run ? clamp(off * .28, -.5, .5) : 0), run ? clamp(off * -.14, -.3, .3) : 0);
+  hero.position.set(G.x, G.y, 0); hero.rotation.set(0, yaw - (run ? clamp(off * .28, -.5, .5) : 0), run ? clamp(off * -.14, -.3, .3) - (tu > 0 && turn ? turn.d * Math.sin(tu * Math.PI) * .28 : 0) : 0);
   const st = run && G.air && !fly ? clamp(Math.abs(G.vy) * .012, 0, .14) : 0; body.scale.set(1 + squash * .16 - st * .5, 1 - squash * .22 + st, 1 + squash * .16 - st * .5);
   body.rotation.x = damp(body.rotation.x, dying ? 1.35 : sl ? 1.25 : fly ? -.6 : run ? -.16 - sp * .1 : 0, 18, dt);
   body.position.y = damp(body.position.y, sl ? .15 : run && !G.air ? Math.abs(Math.sin(ph)) * .15 : idle ? Math.sin(G.t * 2.4) * .03 : dying ? .3 : 0, 24, dt);
@@ -844,7 +957,7 @@ const draw = dt => {
 
   // mince, iskry, kruhy
   const M = coinM.instanceMatrix.array; let n = 0;
-  for (const c of coins) if (c.z > -150) { const a = G.t * 3.2 + c.z * .12, C = Math.cos(a), S = Math.sin(a), k = n++ * 16; M[k] = C; M[k + 1] = 0; M[k + 2] = -S; M[k + 3] = 0; M[k + 4] = 0; M[k + 5] = 1; M[k + 6] = 0; M[k + 7] = 0; M[k + 8] = S; M[k + 9] = 0; M[k + 10] = C; M[k + 11] = 0; M[k + 12] = c.x; M[k + 13] = c.y; M[k + 14] = c.z; M[k + 15] = 1; }
+  for (const c of coins) if (c.z > -150) { const a = G.t * 3.2 + c.z * .12, C = Math.cos(a), S = Math.sin(a), k = n++ * 16; M[k] = C; M[k + 1] = 0; M[k + 2] = -S; M[k + 3] = 0; M[k + 4] = 0; M[k + 5] = 1; M[k + 6] = 0; M[k + 7] = 0; M[k + 8] = S; M[k + 9] = 0; M[k + 10] = C; M[k + 11] = 0; M[k + 13] = c.y; M[k + 15] = 1; if (turn) { const E = legs[c.z < turn.z ? 1 - cur : cur].matrix.elements; M[k + 12] = E[0] * c.x + E[8] * c.z + E[12]; M[k + 14] = E[2] * c.x + E[10] * c.z + E[14]; } else { M[k + 12] = c.x; M[k + 14] = c.z; } }
   coinM.count = n; coinM.visible = n > 0; coinM.instanceMatrix.needsUpdate = true;
   fxM.visible = fxOn > 0;
   if (fxOn > 0) {
@@ -853,13 +966,13 @@ const draw = dt => {
     fxM.instanceMatrix.needsUpdate = true;
   }
   for (const m of rings) if (m.visible = m.t > 0) { m.t -= dt; const k = 1 - m.t / .4; m.scale.setScalar(.2 + m.size * k); m.material.opacity = .8 * (1 - k); }
-  if (aura.visible = !!bonus && bonus.z > -130) aura.position.set(bonus.x, 1.35, bonus.z - .3);
+  if (aura.visible = !!bonus && bonus.z > -130) { const o = BON[bonus.k][2]; o.position.set(bonus.x, o.position.y, bonus.z); if (turn) o.position.applyMatrix4(legs[bonus.z < turn.z ? 1 - cur : cur].matrix); aura.position.set(o.position.x, 1.35, o.position.z - .3); }
 
   // kamera
   const cx = G.x * (tall ? .88 : .62), cy = G.y * .75, k = idle ? 4 : 11;
   cam.position.x = damp(cam.position.x, idle ? 0 : cx, k, dt); cam.position.y = damp(cam.position.y, idle ? 2.1 : 4.7 + cy, idle ? 4 : 6, dt) - squash * dt * (calm ? 0 : 2.5); cam.position.z = damp(cam.position.z, idle ? tall ? 6.8 : 9 : tall ? 8.8 : 7.6, 4, dt);
   look.x = damp(look.x, idle ? 0 : cx, k, dt); look.y = damp(look.y, idle ? tall ? .7 : .1 : 1.7 + cy, 6, dt); look.z = damp(look.z, idle ? 0 : -7, 4, dt);
-  G.shake = Math.max(0, G.shake - dt); cam.lookAt(look); cam.rotation.z += Math.sin(G.t * 70) * G.shake * .06 - (run && !calm ? clamp(off * .012, -.03, .03) : 0);
+  G.shake = Math.max(0, G.shake - dt); cam.lookAt(look); cam.rotation.z += Math.sin(G.t * 70) * G.shake * .06 - (turn && !calm ? turn.d * Math.sin(tu * Math.PI) * .07 : 0) - (run && !calm ? clamp(off * .012, -.03, .03) : 0);
   const nf = damp(fov, (tall ? 68 : 58) + (calm ? 0 : sp * 9 + (fly ? 6 : 0)), 3, dt); if (Math.abs(nf - cam.fov) > .02) { cam.fov = nf; cam.updateProjectionMatrix(); } fov = nf;
   sky.position.copy(cam.position);
 
@@ -881,14 +994,14 @@ const tick = dt => {
 };
 // Zahriatie: všetky tvary a shadery sa nahrajú do GPU hneď, aby počas behu nič netrhlo
 {
-  const w = new T.Group(); for (const k in VARS) { w.add(mesh(VARS[k].a, LAND)); if (VARS[k].g) w.add(mesh(VARS[k].g, GLOW)); if (VARS[k].h) { const h = new T.Points(VARS[k].h, HALO); h.frustumCulled = false; w.add(h); } }
+  const w = new T.Group(); for (const k in VARS) { w.add(mesh(VARS[k].a, LANDS[0])); if (VARS[k].g) w.add(mesh(VARS[k].g, GLOW)); if (VARS[k].h) { const h = new T.Points(VARS[k].h, HALO); h.frustumCulled = false; w.add(h); } }
   for (const k in TYPES) for (const g of TYPES[k].g) w.add(mesh(g)); w.add(mesh(sea, WATER));
   const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); scene.add(w); mood(0); R.setSize(64, 64, false); R.render(scene, cam); scene.remove(w); hid.forEach(o => o.visible = false); size();
 }
 let last = 0;
 const loop = t => { requestAnimationFrame(loop); const ms = t - last; last = t; if (G.mode !== 'pause') watch(ms); tick(Math.min(.1, ms / 1000 || 0)); };
 menu(); requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
-window.nufko = { G, act, start, step, tick, R, segs, items: () => items, bonus: k => { bonus = { k, x: G.x, z: -4 }; }, wear, FITS, zone: z => { segNo = z * 11; segs.forEach(dress); }, q: n => { qLock = true; quality(n); size(); }, tier: () => q };   // na testovanie
+window.nufko = { G, act, start, step, tick, R, segs, items: () => items, bonus: k => { bonus = { k, x: G.x, z: -4 }; }, wear, FITS, zone: z => { segNo = z * 11; segs.forEach(dress); }, turn: () => turn, world: () => world, q: n => { qLock = true; quality(n); size(); }, tier: () => q };   // na testovanie
 }
 </script>
 </body>
