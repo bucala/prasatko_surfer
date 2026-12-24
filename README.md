@@ -11,6 +11,8 @@ Originálna 3D bežecká hra v prehliadači. Prasiatko Ňufko uteká sakurovou k
 | Kĺzanie | ↓ / S | potiahnuť dole |
 | Pauza | P / Esc | tlačidlo hore |
 
+Na mobile jedno potiahnutie znamená jeden krok. Pred ďalším zdvihni prst.
+
 - Klády a ploty preskoč, pod závesmi sa kĺž, bubny preskoč, na vozíky vybehni po rampe.
 - Prvé zakopnutie privolá hus. Ak zakopneš znova do 5 sekúnd, chytí ťa.
 - Bonusy: magnet, bublina (jeden náraz zadarmo), skóre ×2 a šarkan (let).

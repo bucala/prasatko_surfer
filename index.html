@@ -752,9 +752,11 @@ addEventListener('keydown', e => {
 });
 let sw = null;
 const cv = $('c');
-cv.addEventListener('pointerdown', e => { e.preventDefault(); sw = [e.clientX, e.clientY]; });
-addEventListener('pointermove', e => { if (!sw) return; const x = e.clientX - sw[0], y = e.clientY - sw[1]; if (Math.hypot(x, y) < 22) return; sw = [e.clientX, e.clientY]; act(Math.abs(x) > Math.abs(y) ? x < 0 ? 'l' : 'r' : y < 0 ? 'u' : 'd'); });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => sw = null);
+// Jeden dotyk = najviac jeden krok. Ďalší pohyb až po zdvihnutí prsta; drobné pohyby pod prahom sa ignorujú.
+const swipeMin = () => Math.min(48, Math.max(32, Math.min(innerWidth, innerHeight) * .09));
+cv.addEventListener('pointerdown', e => { e.preventDefault(); sw = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id) return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (Math.hypot(x, y) < swipeMin()) return; sw = null; act(Math.abs(x) > Math.abs(y) ? x < 0 ? 'l' : 'r' : y < 0 ? 'u' : 'd'); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (sw && e.pointerId === sw.id) sw = null; });
 
 const show = m => { G.mode = m; $('menu').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('over').hidden = m !== 'over'; $('pbtn').hidden = m !== 'run'; if (document.activeElement) document.activeElement.blur(); };
 function start() { audio(); wear(store.fit); reset(); show('run'); say('Utekaj, hus je za tebou!', 1800); honk(); }
