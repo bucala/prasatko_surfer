@@ -15,7 +15,8 @@ Originálna 3D bežecká hra v prehliadači. Prasiatko Ňufko uteká sakurovou k
 - Prvé zakopnutie privolá hus. Ak zakopneš znova do 5 sekúnd, chytí ťa.
 - Bonusy: magnet, bublina (jeden náraz zadarmo), skóre ×2 a šarkan (let).
 - Za kvety si v menu kúpiš skiny: 9 bežných (do 6 500) a 3 super skiny – Drak (12 000), Galaxia (25 000) a Dúhový kráľ (50 000). Každý si pred kúpou vyskúšaš. Postup sa ukladá v prehliadači.
-- Štyri prostredia (sad, mestečko, jazerá, bambusový háj) sa striedajú počas behu, rovnako deň, západ slnka a noc.
+- Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko ju zabehne sám, okolo rohu nie sú žiadne prekážky.
+- Krajiny sa striedajú: sakurová (sad, mestečko, jazerá, bambusový háj) → javorové hory (les, tekvicové polia) → snehové kráľovstvo (les, ľadové jazero) → znova sakurová. Mení sa aj deň, západ slnka a noc.
 - Keď zariadenie nestíha, hra sama zníži rozlíšenie a tiene, aby ostala plynulá.
 
 Grafika, hudba aj zvuky vznikajú priamo v kóde.
