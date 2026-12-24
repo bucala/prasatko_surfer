@@ -48,10 +48,19 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 .go{background:var(--red);color:#fff;border-radius:16px;width:100%;font-size:24px;padding:9px;box-shadow:0 5px 0 #8f1f17}
 .go:active{transform:translateY(4px);box-shadow:0 1px 0 #8f1f17}
 .alt{background:var(--pink);border-radius:14px;width:100%;margin-top:14px;padding:8px}
-#fits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
-#fits button{background:var(--pink);border-radius:14px;padding:8px 2px;font-size:14px;line-height:1.2}
-#fits b{display:block;width:26px;height:26px;border-radius:50%;margin:0 auto 4px;border:3px solid #fff}
+.row{display:flex;gap:6px;align-items:center;margin-bottom:12px}
+.nav{flex:none;width:36px;padding:0;background:none;display:grid;place-items:center}
+#fits{flex:1;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;touch-action:pan-x;scrollbar-width:none;padding:3px}
+#fits::-webkit-scrollbar{display:none}
+#fits button{flex:0 0 92px;scroll-snap-align:center;background:var(--pink);border-radius:14px;padding:8px 4px;font-size:14px;line-height:1.2;white-space:nowrap}
+#fits b{display:block;width:30px;height:30px;border-radius:50%;margin:0 auto 4px;border:3px solid #fff}
+#fits .sup{background:linear-gradient(160deg,#ffe58a,#ffb52e)}
 #fits [aria-pressed=true]{background:var(--plum);color:var(--cream)}
+#fits .sup[aria-pressed=true]{box-shadow:0 0 0 3px #ffb52e}
+.buy{background:#ffcb3d;border-radius:14px;width:100%;margin-bottom:10px;padding:8px}
+.buy:disabled{background:#eadfd6;cursor:default}
+.chip{white-space:nowrap}
+@media(max-width:480px){.chip{font-size:18px;padding:4px 10px}.top{gap:7px}}
 .big{font-size:56px;font-weight:800;line-height:1;color:var(--red)}
 #over,#pause{justify-content:center;background:#4a173680}
 @media(max-height:520px){h1{margin-top:0;font-size:32px}.panel{padding:12px}.hint{display:none}}
@@ -73,7 +82,8 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 <div class="ov" id="menu" style="pointer-events:none">
   <h1>Ňufko:<br>Sakura beh</h1>
   <div class="panel" style="pointer-events:auto">
-    <div id="fits"></div>
+    <div class="row"><button class="nav" id="prev" aria-label="Predošlý skin"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3 3 11l8 8"/></svg></button><div id="fits" role="group" aria-label="Skiny"></div><button class="nav" id="next" aria-label="Ďalší skin"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 8 8-8 8"/></svg></button></div>
+    <button class="buy" id="buy" hidden></button>
     <button class="go" id="play">Hrať</button>
     <p class="hint" style="margin:14px 0 0;font-size:15px">Šípky alebo potiahnutie prstom: do strán meníš pruh, hore skáčeš, dole sa kĺžeš.</p>
   </div>
@@ -141,20 +151,24 @@ sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
 scene.add(hemi, sun, sun.target);
 
 // Spoločné uniformy: ohyb sveta, čas, farba obrysového svetla
-const bend = { value: new T.Vector2(0, -.0015) }, uT = { value: 0 }, uRim = { value: new T.Color('#fff') }, uScroll = { value: 0 }, uSpeed = { value: 0 };
+const bend = { value: new T.Vector2(0, -.0015) }, uT = { value: 0 }, uRim = { value: new T.Color('#fff') }, uScroll = { value: 0 }, uSpeed = { value: 0 }, uStar = { value: 0 };
 const BEND = 'mvPosition.xy += uBend * mvPosition.z * mvPosition.z;\ngl_Position = projectionMatrix * mvPosition;';
 // fx: sway = vietor, rim = obrysové svetlo, bub = bublina, water = hladina
 const mat = (M, o, fx = {}) => {
   const m = new M(o);
   m.customProgramCacheKey = () => Object.keys(fx).join();
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uBend: bend, uT, uRim });
+    Object.assign(s.uniforms, { uBend: bend, uT, uRim, uStar });
     let v = 'uniform vec2 uBend;uniform float uT;\n' + s.vertexShader, f = 'uniform vec3 uRim;uniform float uT;\n' + s.fragmentShader;
     if (fx.sway) v = 'attribute float sw;\n' + v.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x += sin(uT*1.7+position.z*.45+position.x*.3)*sw;transformed.y += sin(uT*2.3+position.x*.7+position.z*.5)*sw*.4;');
     if (fx.water) {
       v = 'varying vec2 vL;\n' + v.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=(modelMatrix*vec4(position,0.)).xz;');
       f = 'varying vec2 vL;\n' + f.replace('#include <color_fragment>', `float q=vL.y*.20944,b=sin(q*7.-uT*1.3+sin(vL.x*.55+uT*.4)*1.8),a=sin(vL.x*.8+sin(q*4.+uT)*1.7+uT*.6);
         diffuseColor.rgb*=.86+.16*b*a;diffuseColor.rgb+=vec3(.55)*smoothstep(.8,.95,a*b)+uRim*.35*smoothstep(.93,1.,sin(q*22.+a*2.+uT*2.)*b);`);
+    }
+    if (fx.star) {   // trblietky na látke a koži super skinov
+      v = 'varying vec3 vP;\n' + v.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;');
+      f = 'varying vec3 vP;uniform float uStar;\n' + f.replace('#include <opaque_fragment>', `if(uStar>0.){vec3 g=vP*13.,k=floor(g);float h=fract(sin(dot(k,vec3(12.9,78.2,37.7)))*43758.5);outgoingLight+=uStar*(vec3(.8,.9,1.)*step(.86,h)*smoothstep(.38,.0,length(fract(g)-.5))*(.7+.7*sin(uT*4.+h*300.))*1.6+vec3(.5,.1,.45)*.35*(.5+.5*sin(vP.y*7.+vP.x*5.+uT)));}\n#include <opaque_fragment>`);
     }
     if (fx.rim) f = f.replace('#include <opaque_fragment>', 'float rm=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);outgoingLight+=uRim*(rm*rm*rm)*.55;\n#include <opaque_fragment>');
     if (fx.bub) f = f.replace('#include <opaque_fragment>', 'float rm=1.-abs(dot(normal,normalize(vViewPosition)));diffuseColor.a=.08+.8*rm*rm*rm+.12*smoothstep(.9,1.,sin(normal.y*9.+uT*3.));outgoingLight=mix(vec3(.45,.9,1.),vec3(1.,.8,.95),normal.y*.5+.5);\n#include <opaque_fragment>');
@@ -384,34 +398,118 @@ const streaks = field(new T.PlaneGeometry(.035, 1).rotateX(-Math.PI / 2), 44, [1
   'gl_FragColor=vec4(vec3(1.),al*(.25+.4*vr.z));', { al: { value: 0 } }, 1);
 
 // ---------- Ňufko ----------
-const FITS = [['Indigo', '#2f4aa0', '#fff6ea', 0], ['Mäta', '#2fa58c', '#ffe08a', 150], ['Rumelka', '#d8392b', '#f7c548', 400], ['Zlatý', '#f0a500', '#4a1736', 900]];
-const robeM = mat(T.MeshLambertMaterial, {}, { rim: 1 }), trimM = mat(T.MeshLambertMaterial, {}, { rim: 1 }), scarfM = mat(T.MeshLambertMaterial, { color: '#ff5f7e' }, { rim: 1 });
-const wear = i => { robeM.color.set(FITS[i][1]); trimM.color.set(FITS[i][2]); };
-wear(store.fit);
+// Skiny: látka, lem, šál, odtieň kože, pokrývka hlavy, stopa za behu; sup = super skin
+const FITS = [
+  { n: 'Indigo', cost: 0, robe: '#2f4aa0', trim: '#fff6ea', scarf: '#ff5f7e', hat: 'straw' },
+  { n: 'Mäta', cost: 150, robe: '#2fa58c', trim: '#ffe08a', scarf: '#ff8a5c', hat: 'straw' },
+  { n: 'Rumelka', cost: 400, robe: '#d8392b', trim: '#f7c548', scarf: '#2f4aa0', hat: 'straw' },
+  { n: 'Zlatý', cost: 900, robe: '#f0a500', trim: '#4a1736', scarf: '#d8392b', hat: 'straw' },
+  { n: 'Kuchár', cost: 1400, robe: '#fbf7f2', trim: '#d8392b', scarf: '#d8392b', hat: 'chef', trail: ['#fff', '#ffe9b8'] },
+  { n: 'Pirát', cost: 2200, robe: '#7a1f2b', trim: '#f7c548', scarf: '#2a2138', hat: 'pirate', trail: ['#f7c548', '#ffe08a'] },
+  { n: 'Čarodej', cost: 3200, robe: '#5b3bb0', trim: '#ffd84a', scarf: '#8fe3ff', hat: 'wizard', trail: ['#ffd84a', '#b79cf0', '#8fe3ff'] },
+  { n: 'Astronaut', cost: 4500, robe: '#eef1f8', trim: '#ff7a2f', scarf: '#3c6df0', hat: 'astro', trail: ['#8fd8ff', '#fff'] },
+  { n: 'Rytier', cost: 6500, robe: '#3b4a6b', trim: '#cfd8e6', scarf: '#d8392b', hat: 'knight', trail: ['#cfd8e6', '#ff6a5c'] },
+  { n: 'Drak', cost: 12000, sup: 1, robe: '#b3161c', trim: '#ffb52e', scarf: '#ff7a1f', skin: '#ffb0a0', glow: '#5a0c00', aura: '#ff6a1f', hat: 'dragon', trail: ['#ff3b1f', '#ff8a1f', '#ffd84a'] },
+  { n: 'Galaxia', cost: 25000, sup: 1, robe: '#2a1670', trim: '#5ff0ff', scarf: '#ff5fd2', skin: '#9a86ff', glow: '#1c0a52', aura: '#7a5cff', star: 1, hat: 'galaxy', trail: ['#5ff0ff', '#ff5fd2', '#fff'] },
+  { n: 'Dúhový kráľ', cost: 50000, sup: 1, robe: '#ff4f7a', trim: '#fff3c0', scarf: '#ffffff', glow: '#2a1000', aura: '#ffe08a', star: .5, hue: 1, hat: 'king', trail: ['#ff4f5e', '#ffa62e', '#ffe84a', '#4fdc7a', '#4fb8ff', '#b06cff'] }
+];
+if (!FITS[store.fit] || !store.own.includes(store.fit)) store.fit = 0;
+const vcol = { vertexColors: true };
+const robeM = mat(T.MeshLambertMaterial, { ...vcol, side: T.DoubleSide }, { rim: 1, star: 1 }), trimM = mat(T.MeshLambertMaterial, { ...vcol, side: T.DoubleSide }, { rim: 1 }), scarfM = mat(T.MeshLambertMaterial, { ...vcol }, { rim: 1 }), skinM = mat(T.MeshLambertMaterial, { ...vcol }, { rim: 1, star: 1 }), earM = mat(T.MeshLambertMaterial, { ...vcol, side: T.DoubleSide }, { rim: 1, star: 1 }), skinTail = mat(T.MeshLambertMaterial, { ...vcol }, { rim: 1 });
+const bubM = mat(T.MeshLambertMaterial, { transparent: true, depthWrite: false }, { bub: 1 });
 const sub = (g, m, x, y, z, s, r) => { const o = mesh(g, m); o.position.set(x, y, z); if (s) o.scale.set(...s); if (r) o.rotation.set(...r); o.receiveShadow = false; return o; };
-const SKIN = '#fbb09a', SKIN2 = '#f08e7c', DARK = '#8a4a3c';
-const hero = new T.Group(), body = new T.Group(), head = new T.Group(), limbs = [], ears = [], scarf = [], lids = new T.Group(), tail = new T.Group();
+const plain = g => { if (!g.attributes.color) g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g; };
+// modelovanie: posunie vrcholy, dopočíta hladké normály (aj cez šev) a zafarbí ich
+const sculpt = (g, fn) => {
+  const a = g.attributes.position, C = new Float32Array(a.count * 3), v = new T.Vector3(), c = new T.Color(), key = [];
+  for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); c.set('#fff'); fn(v, c); a.setXYZ(i, v.x, v.y, v.z); c.toArray(C, i * 3); key.push(v.toArray().map(k => Math.round(k * 2000)).join()); }
+  g.computeVertexNormals(); const N = g.attributes.normal, sum = {};
+  for (let i = 0; i < a.count; i++) (sum[key[i]] ||= new T.Vector3()).add(v.fromBufferAttribute(N, i));
+  for (let i = 0; i < a.count; i++) { v.copy(sum[key[i]]).normalize(); N.setXYZ(i, v.x, v.y, v.z); }
+  g.setAttribute('color', new T.BufferAttribute(C, 3)); return g;
+};
+const lathe = (pts, folds = 0) => sculpt(new T.LatheGeometry(new T.SplineCurve(pts.map(q => new T.Vector2(...q))).getPoints(18), 40), (v, c) => { const k = clamp((pts[0][1] + .42 - v.y) / .42, 0, 1) * folds, t = Math.atan2(v.z, v.x), w = Math.sin(t * 9); v.x *= 1 + w * k * .05; v.z *= 1 + w * k * .05; c.multiplyScalar(1 - k * .16 * (.5 - w * .5)); });
+const SKIN = '#ffb9a3', SKIN2 = '#f58f80', DARK = '#8a4a3c', INK = '#2a1420';
+const bump = (d, r) => Math.exp(-d * d / (r * r));
+const hero = new T.Group(), body = new T.Group(), head = new T.Group(), limbs = [], ears = [], scarf = [], lids = new T.Group(), tail = new T.Group(), hats = {}, extras = {}, dWings = [], cape = [], orbit = new T.Group(), bow = new T.Group();
 {
-  const flower = (y, z, s) => { const a = []; for (let i = 0; i < 5; i++) a.push(p(ball, '#fff', Math.sin(i * 1.257) * .1 * s, y + Math.cos(i * 1.257) * .1 * s, z, .075 * s, .075 * s, .03)); return merge(a); };
-  body.add(sub(fine, robeM, 0, .9, 0, [.53, .53, .49]), sub(fine, robeM, 0, .68, 0, [.56, .26, .53]), sub(cyl, trimM, 0, .8, 0, [.545, .14, .505]), sub(fine, trimM, -.13, .84, .52, [.15, .11, .07], [0, 0, .5]), sub(fine, trimM, .13, .84, .52, [.15, .11, .07], [0, 0, -.5]), sub(fine, trimM, 0, .81, .53, [.07, .07, .07]),
-    sub(flower(1.13, .455, 1.15), trimM, 0, 0, 0, null, [-.12, 0, 0]), sub(new T.TorusGeometry(.33, .075, 8, 22), scarfM, 0, 1.24, 0, [1.1, 1, 1.1], [1.57, 0, 0]));
-  tail.position.set(0, .58, .54); tail.add(sub(new T.TorusGeometry(.11, .045, 8, 16, 5.2), mat(T.MeshLambertMaterial, { color: SKIN2 }, { rim: 1 }), 0, 0, .04)); body.add(tail);
-  const h = make(p(fine, SKIN, 0, .32, 0, .56, .5, .51), F(p(fine, SKIN, 0, .17, -.12, .5, .33, .42), '#ffc4ae'), p(fine, SKIN2, 0, .24, -.53, .215, .175, .13), F(p(fine, SKIN2, 0, .24, -.6, .19, .15, .075), '#ffb3a4'), p(ball, DARK, -.075, .24, -.665, .036, .06, .02), p(ball, DARK, .075, .24, -.665, .036, .06, .02),
-    ...[-1, 1].flatMap(s => [p(fine, '#fff', s * .215, .43, -.415, .135, .165, .08), p(ball, '#3b2030', s * .2, .425, -.475, .085, .115, .035), p(ball, '#7a4536', s * .2, .4, -.497, .05, .06, .02), p(ball, '#fff', s * .2 + .035, .475, -.508, .03), p(ball, '#fff', s * .2 - .03, .39, -.51, .015), p(ball, '#ff8a8a', s * .39, .22, -.35, .1, .06, .05), p(box, DARK, s * .22, .635, -.43, .17, .035, .04, 0, 0, s * -.18)]),
-    p(new T.TorusGeometry(.1, .018, 6, 12, 3.14), DARK, 0, .09, -.5, 1, .8, 1, 0, 0, 3.14), p(fine, DARK, .26, .42, .27, .24, .2, .2));
-  for (const s of [-1, 1]) { lids.add(sub(fine, mat(T.MeshLambertMaterial, { color: SKIN2 }), s * .215, .43, -.42, [.142, .172, .09])); const e = new T.Group(); e.position.set(s * .46, .5, -.02); e.add(make(p(cone, SKIN, s * .15, -.02, 0, .17, .4, .09, 0, 0, s * -1.75), p(cone, SKIN2, s * .14, -.02, -.035, .1, .28, .06, 0, 0, s * -1.75))); ears.push(e); head.add(e); }
-  const hat = [F(p(new T.ConeGeometry(1, 1, 28), '#c9923a', 0, .87, .04, .78, .42, .78), '#f3cd7c'), p(new T.CylinderGeometry(1, 1, 1, 28), '#a87428', 0, .665, .04, .77, .045, .77)];
-  for (let i = 1; i < 5; i++) hat.push(p(new T.TorusGeometry(1, .02, 5, 28), '#b9832f', 0, .67 + i * .078, .04, .775 * (1 - i / 5.4), .775 * (1 - i / 5.4), .7, 1.57));
-  for (const [x, z, s] of [[.42, -.3, 1], [.55, -.08, .7], [.3, -.5, .65]]) { for (let i = 0; i < 5; i++) hat.push(F(p(ball, '#ff86ae', x + Math.cos(i * 1.257) * .09 * s, .82 - Math.hypot(x, z) * .12, z + Math.sin(i * 1.257) * .09 * s, .075 * s, .035, .075 * s), '#ffd3e0')); hat.push(p(ball, '#ffd166', x, .85 - Math.hypot(x, z) * .12, z, .04 * s)); }
-  head.add(h, lids, make(...hat), sub(new T.TorusGeometry(.47, .035, 6, 28), scarfM, 0, .78, .04, [1, 1, 1], [1.57, 0, 0])); head.position.y = 1.3; body.add(head);
-  let at = body; for (let i = 0; i < 6; i++) { const g = new T.Group(); g.position.set(i ? 0 : .16, i ? 0 : 1.26, i ? .2 : .34); g.add(sub(box, scarfM, 0, 0, .1, [.2 - i * .012, .045, .22])); at.add(g); at = g; scarf.push(g); }
-  const limb = (x, y, m, len, r, foot) => { const g = new T.Group(); g.position.set(x, y, 0); g.add(sub(fine, m, 0, -len / 2, 0, [r * 1.1, len * .64, r * 1.1]), make(...foot)); body.add(g); limbs.push(g); };
-  const shoe = [p(fine, DARK, 0, -.4, -.05, .17, .12, .24), p(box, '#e0b06a', 0, -.51, -.05, .3, .05, .48), p(cyl, '#fff6ea', 0, -.31, 0, .135, .1, .135), p(box, VERM, 0, -.3, -.13, .2, .04, .16, .5)];
-  const hand = [p(fine, SKIN, 0, -.41, -.02, .135, .14, .14), p(cyl, '#fff6ea', 0, -.29, 0, .15, .06, .15), p(ball, DARK, -.045, -.51, -.03, .055, .06, .07), p(ball, DARK, .045, -.51, -.03, .055, .06, .07)];
-  limb(-.23, .55, trimM, .38, .15, shoe); limb(.23, .55, trimM, .38, .15, shoe); limb(-.5, 1.12, robeM, .4, .14, hand); limb(.5, 1.12, robeM, .4, .14, hand);
+  const blush = new T.Color('#ff8580'), pale = new T.Color('#ffd9c9'), spot = new T.Color('#a9604c');
+  // hlava z jedného kusu: líca, čelo, rypák, podbradok a škvrna s mäkkým okrajom
+  const skull = sculpt(new T.SphereGeometry(1, 56, 42), (v, c) => {
+    const x = v.x, y = v.y, z = v.z, f = Math.max(0, -z);
+    const ck = bump(Math.hypot(Math.abs(x) - .62, y + .32, z + .62), .42), sn = bump(Math.hypot(x, (y + .16) * 1.15), .36) * (f > .5 ? 1 : 0) * clamp((f - .5) * 3, 0, 1), eye = bump(Math.hypot(Math.abs(x) - .37, y - .24, z + .88), .26);
+    v.set(x * (.57 + ck * .07 - Math.max(0, y) * .04), y * (.51 + (y < 0 ? .02 : 0)) + .32, z * .52 - ck * .03 - sn * .17 + eye * .035);
+    c.set(SKIN).lerp(pale, .75 * bump(Math.hypot(x, y + .55, z + .6), .5)).lerp(blush, ck * .55 + sn * .35).lerp(spot, clamp((.62 - Math.hypot(x - .55, y - .35, z - .55) + .05 * Math.sin(y * 14 + x * 9)) * 7, 0, 1));
+  });
+  const nose = sculpt(new T.SphereGeometry(1, 32, 24), (v, c) => { const f = clamp(-v.z, 0, 1), dent = bump(Math.hypot(Math.abs(v.x) - .37, (v.y - .02) * .75), .2) * clamp((f - .3) * 3, 0, 1); c.set(SKIN2).lerp(new T.Color('#ffab9c'), f * .8).lerp(new T.Color('#7a3038'), dent); v.set(v.x * .225, v.y * .175 + .245, Math.sign(v.z) * Math.pow(Math.abs(v.z), .55) * .115 - .66 + dent * .075); });
+  const face = [];
+  for (const s of [-1, 1]) face.push(p(fine, '#fff', s * .215, .455, -.425, .145, .175, .085, 0, s * -.18), p(fine, '#5a2f22', s * .203, .45, -.482, .1, .13, .045, 0, s * -.15), p(fine, '#b8713a', s * .2, .415, -.502, .068, .075, .034, 0, s * -.15), p(fine, INK, s * .2, .455, -.512, .052, .075, .03), p(ball, '#fff', s * .2 + .038, .505, -.534, .036), p(ball, '#fff', s * .2 - .034, .4, -.532, .018),
+    p(box, INK, s * .335, .585, -.425, .085, .022, .02, 0, 0, s * .55), p(box, INK, s * .355, .53, -.41, .075, .02, .02, 0, 0, s * .2), p(fine, '#b5654f', s * .225, .71, -.38, .1, .024, .03, .3, 0, s * -.22));
+  const smile = new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(-.17, .075, -.52), new T.Vector3(0, -.045, -.57), new T.Vector3(.17, .075, -.52)), 14, .016, 6);
+  head.add(sub(skull, skinM, 0, 0, 0), sub(nose, skinM, 0, 0, 0), make(...face, p(smile, DARK), p(ball, DARK, -.175, .083, -.515, .024), p(ball, DARK, .175, .083, -.515, .024)), lids);
+  // uši: ohnutý lupeň s ružovým vnútrom
+  const ear = s => sculpt(new T.SphereGeometry(1, 20, 18), (v, c) => { const t = (v.y + 1) / 2, w = Math.sin(Math.PI * Math.pow(t, .62)) * .21 + .02, inn = v.z < -.1 && Math.abs(v.x) < .75 ? 1 : 0; c.set(SKIN).lerp(blush, inn * .75); const x = v.x * w, z = v.z * .055 + (inn ? .03 : 0); v.set(s * (.04 + t * .36), .05 + Math.sin(t * 2.5) * .19 - t * t * .27, x - z * .3 + z * -.6); });
+  for (const s of [-1, 1]) { lids.add(sub(plain(fine.clone()), skinM, s * .215, .455, -.43, [.152, .182, .098])); const e = new T.Group(); e.position.set(s * .4, .58, .02); const m = sub(ear(s), earM, 0, 0, 0); m.rotation.y = s * .25; e.add(m); ears.push(e); head.add(e); }
+  head.position.y = 1.32; body.add(head);
+
+  // kabátik so záhybmi, lemom, klopami a opaskom
+  body.add(sub(lathe([[.64, .42], [.6, .58], [.53, .8], [.53, .98], [.43, 1.2], [.2, 1.34]], 1), robeM, 0, 0, 0, [1, 1, .94]), sub(lathe([[.655, .41], [.645, .47], [.625, .54]], .9), trimM, 0, 0, 0, [1, 1, .94]),
+    sub(lathe([[.545, .74], [.565, .8], [.545, .87]]), trimM, 0, 0, 0, [1, 1, .95]), sub(lathe([[.02, .44], [.4, .46], [.56, .56]]), trimM, 0, .02, 0));
+  for (const s of [-1, 1]) body.add(sub(plain(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(s * .27, 1.29, -.1), new T.Vector3(s * .22, 1.12, -.41), new T.Vector3(s * .04, .88, -.505)]), 12, .05, 6)), trimM, 0, 0, 0)), bow.add(sub(plain(fine.clone()), trimM, s * .15, .85, .55, [.17, .12, .075], [0, 0, s * -.45]), sub(plain(box.clone()), trimM, s * .07, .64, .6, [.1, .34, .035], [-.2, 0, s * .22]));
+  bow.add(sub(plain(fine.clone()), trimM, 0, .82, .57, [.075, .08, .08])); body.add(bow);
+  const fl = []; for (let i = 0; i < 5; i++) fl.push(p(ball, '#fff', Math.sin(i * 1.257) * .115, 1.1 + Math.cos(i * 1.257) * .115, .455, .088, .088, .035)); body.add(sub(merge(fl), trimM, 0, 0, 0, null, [-.1, 0, 0]));
+  body.add(sub(plain(new T.TorusGeometry(.31, .085, 10, 28)), scarfM, 0, 1.29, 0, [1.1, 1, 1.1], [1.57, 0, 0]), sub(plain(fine.clone()), scarfM, .17, 1.25, .33, [.1, .09, .08]));
+  tail.position.set(0, .6, .58); const curl = []; for (let i = 0; i <= 26; i++) { const t = i / 26; curl.push(new T.Vector3(Math.sin(t * 9.5) * .1 * (1 - t * .3), Math.cos(t * 9.5) * .1 * (1 - t * .3) + t * .07, t * .22)); } tail.add(sub(plain(new T.TubeGeometry(new T.CatmullRomCurve3(curl), 36, .036, 7)), skinTail, 0, 0, 0)); body.add(tail);
+  let at = body; for (let i = 0; i < 6; i++) { const g = new T.Group(); g.position.set(i ? 0 : .17, i ? 0 : 1.27, i ? .2 : .36); g.add(sub(plain(box.clone()), scarfM, 0, 0, .1, [.21 - i * .012 + (i === 5 ? .04 : 0), .045, .22])); at.add(g); at = g; scarf.push(g); }
+
+  // končatiny: široké rukávy, kopýtka, sandále
+  const hoof = (y, z, k) => [p(fine, SKIN, 0, y + .06, z + .01, .13 * k, .13 * k, .135 * k), p(fine, DARK, -.052 * k, y - .055, z - .025, .068 * k, .085 * k, .095 * k), p(fine, DARK, .052 * k, y - .055, z - .025, .068 * k, .085 * k, .095 * k)];
+  const limb = (x, y, a) => { const g = new T.Group(); g.position.set(x, y, 0); g.add(...a); body.add(g); limbs.push(g); };
+  for (const s of [-1, 1]) limb(s * .24, .54, [sub(lathe([[.17, -.32], [.185, -.2], [.19, 0], [.12, .1]]), trimM, 0, 0, 0), sub(merge([p(cyl, SKIN, 0, -.35, 0, .105, .16, .105)]), skinM, 0, 0, 0), make(p(fine, DARK, 0, -.42, -.05, .15, .1, .215), p(fine, '#e0b06a', 0, -.505, -.05, .175, .038, .265), p(box, VERM, -.06, -.355, -.13, .05, .035, .2, .5, -.45), p(box, VERM, .06, -.355, -.13, .05, .035, .2, .5, .45))]);
+  for (const s of [-1, 1]) limb(s * .46, 1.14, [sub(lathe([[.2, -.36], [.175, -.22], [.155, -.05], [.07, .07]], .6), robeM, 0, 0, 0), sub(lathe([[.207, -.375], [.203, -.33], [.195, -.29]]), trimM, 0, 0, 0), sub(merge(hoof(-.44, 0, 1)), skinM, 0, 0, 0)]);
+
+  // ---------- pokrývky hlavy ----------
+  const cn = new T.ConeGeometry(1, 1, 30), cy = new T.CylinderGeometry(1, 1, 1, 30), dome = new T.SphereGeometry(1, 28, 14, 0, 6.2832, 0, 1.6), tor = (r, t) => new T.TorusGeometry(r, t, 7, 32), star = (c, x, y, z, s) => [0, 1, 2, 3, 4].map(i => p(blade, c, x + Math.sin(i * 1.257) * s * .5, y + Math.cos(i * 1.257) * s * .5, z, s * .22, s * .62, s * .16, 0, 0, -i * 1.257));
+  const straw = [F(p(cn, '#c9923a', 0, .91, .04, .8, .42, .8), '#f6d58a'), p(cy, '#a87428', 0, .705, .04, .79, .045, .79)];
+  for (let i = 1; i < 7; i++) { const k = 1 - i / 7.6; straw.push(p(tor(1, .018), i % 2 ? '#b9832f' : '#e9bf6b', 0, .71 + i * .055, .04, .8 * k, .8 * k, .6, 1.57)); }
+  for (const [x, z, s] of [[.42, -.32, 1.1], [.57, -.08, .75], [.28, -.53, .7]]) { const y = .9 - Math.hypot(x, z) * .14; for (let i = 0; i < 5; i++) straw.push(F(p(ball, '#ff86ae', x + Math.cos(i * 1.257) * .09 * s, y, z + Math.sin(i * 1.257) * .09 * s, .075 * s, .035, .075 * s), '#ffd3e0')); straw.push(p(ball, '#ffd166', x, y + .03, z, .04 * s)); }
+  const H = (k, ...parts) => { hats[k] = make(...parts); hats[k].receiveShadow = false; head.add(hats[k]); };
+  H('straw', ...straw);
+  H('chef', p(cy, '#fff', 0, .87, .03, .4, .3, .4), p(cy, VERM, 0, .76, .03, .41, .07, .41), F(p(fine, '#e8e4ee', 0, 1.2, .03, .4, .28, .4), '#fff'), ...[0, 1, 2, 3, 4, 5].map(i => F(p(fine, '#e8e4ee', Math.cos(i * 1.047) * .3, 1.15, .03 + Math.sin(i * 1.047) * .3, .23, .22, .23), '#fff')));
+  H('pirate', p(dome, '#2a2138', 0, .74, .05, .46, .34, .44), p(fine, '#2a2138', 0, .9, -.24, .74, .26, .07, -.15), p(fine, '#f7c548', 0, .92, -.215, .77, .285, .05, -.15), p(fine, '#2a2138', 0, .86, .36, .66, .22, .07, .2), p(fine, '#fff6ea', 0, .95, -.32, .11, .1, .04), p(ball, INK, -.04, .955, -.36, .024), p(ball, INK, .04, .955, -.36, .024), p(box, '#fff6ea', 0, .85, -.315, .1, .05, .03), ...[0, 1, 2, 3].map(i => F(p(fine, '#ff5f7e', .42 + i * .07, 1.05 + i * .1, .05 + i * .07, .07, .17, .05, .4, 0, -.7 - i * .2), '#ffd3e0')));
+  H('wizard', p(cy, '#43289a', 0, .72, .04, .74, .04, .74), p(tor(.74, .03), '#ffd84a', 0, .72, .04, 1, 1, 1, 1.57), p(new T.CylinderGeometry(.7, 1, 1, 24), '#5b3bb0', 0, .92, .05, .44, .4, .44), p(cy, '#ffd84a', 0, .79, .045, .45, .08, .45), p(new T.CylinderGeometry(.6, 1, 1, 24), '#5b3bb0', .03, 1.24, .1, .31, .32, .31, .2, 0, -.15), p(cn, '#6a48c4', .13, 1.5, .2, .19, .38, .19, .5, 0, -.5), ...star('#ffd84a', .27, 1.62, .32, .13), ...star('#ffd84a', 0, .98, -.36, .13), ...star('#8fe3ff', .24, 1.14, -.2, .08));
+  H('astro', p(tor(.47, .07), '#cfd8e6', 0, -.03, 0, 1.05, 1.05, 1, 1.57), p(tor(.52, .03), '#ff7a2f', 0, -.03, 0, 1.05, 1.05, 1, 1.57), p(cyl, '#cfd8e6', .8, .42, .02, .1, .12, .1, 0, 0, 1.57), p(cyl, '#cfd8e6', -.8, .42, .02, .1, .12, .1, 0, 0, 1.57), p(cy6, '#cfd8e6', .83, .72, .02, .02, .5, .02), p(ball, '#ff5f4a', .83, .98, .02, .06));
+  const glass = new T.Mesh(fine, bubM); glass.scale.set(.86, .8, .84); glass.position.y = .42; glass.renderOrder = 10; hats.astro.add(glass);
+  H('knight', p(dome, '#aab6ca', 0, .52, .06, .61, .52, .57), F(p(dome, '#8593ad', 0, .62, -.02, .64, .42, .58, .22), '#e6edf7'), p(tor(.59, .035), '#f7c548', 0, .6, .04, 1, .95, 1, 1.57), p(box, '#f7c548', 0, .9, -.35, .06, .34, .05, .75), ...[0, 1, 2, 3, 4, 5].map(i => F(p(fine, '#c0261c', 0, 1.12 - i * .085 + (i < 2 ? i * .09 : .05), -.12 + i * .14, .1, .2 - i * .012, .15, .25 + i * .22), '#ff7a6a')));
+  const horn = s => [0, 1, 2, 3].map(i => p(taper, i % 2 ? '#ffd27a' : '#f7a72e', s * (.3 + i * .085 + i * i * .012), .82 + i * .145, .1 + i * .07, .125 - i * .027, .19, .125 - i * .027, .35, 0, s * (-.5 + i * .12)));
+  H('dragon', ...horn(-1), ...horn(1), ...[0, 1, 2, 3].map(i => F(p(blade, '#ff7a1f', 0, .9 - i * i * .055, -.12 + i * .2, .06, .2, .14, i * .45), '#ffd84a')), p(blade, '#ffb52e', 0, .73, -.42, .09, .12, .05), p(ball, '#ff3b1f', 0, .73, -.455, .045));
+  H('galaxy', p(tor(.42, .035), '#5ff0ff', 0, 1.06, .05, 1, 1, 1, 1.57), p(tor(.5, .015), '#ff5fd2', 0, 1.06, .05, 1, 1, 1, 1.75), ...star('#fff', 0, .76, -.4, .17), ...star('#5ff0ff', -.19, .79, -.33, .08), ...star('#ff5fd2', .19, .79, -.33, .08));
+  H('king', p(cy, '#ffc02e', 0, .83, .03, .43, .16, .43), p(tor(.435, .03), '#ffe08a', 0, .76, .03, 1, 1, 1, 1.57), p(tor(.435, .025), '#ffe08a', 0, .91, .03, 1, 1, 1, 1.57), p(dome, '#b0203c', 0, .84, .03, .4, .24, .4), ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => { const x = Math.sin(i * .785) * .42, z = .03 - Math.cos(i * .785) * .42; return [p(new T.ConeGeometry(1, 1, 4), '#ffc02e', x, 1.02, z, .1, .27, .1), p(ball, '#fff', x, 1.17, z, .045), p(blade, ['#ff4f5e', '#4fb8ff', '#4fdc7a', '#b06cff'][i % 4], x * 1.05, .835, .03 + (z - .03) * 1.05, .055, .065, .055)]; }));
+
+  // ---------- doplnky super skinov ----------
+  extras.dragon = new T.Group();
+  for (const s of [-1, 1]) { const w = new T.Group(), q = []; w.position.set(s * .2, 1.12, .42);
+    const tip = [[.95, .75], [1.25, .25], [1.1, -.2], [.72, -.42]], V = []; for (let i = 0; i < 3; i++) V.push(0, 0, 0, s * tip[i][0], tip[i][1], .1, s * tip[i + 1][0] * .98, tip[i + 1][1], .1); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(V, 3)); g.computeVertexNormals();
+    for (const [x, y] of tip) { const l = Math.hypot(x, y); q.push(p(cy6, '#7a0f12', s * x / 2, y / 2, .05, .03, l, .03, 0, 0, Math.atan2(-s * x, y)), p(cone, '#ffd27a', s * x, y, .1, .05, .14, .05, 0, 0, Math.atan2(-s * x, y))); }
+    const skin = sub(g, mat(T.MeshLambertMaterial, { color: '#ff8a1f', emissive: '#7a2200', side: T.DoubleSide }), 0, 0, 0); w.add(skin, make(...q)); extras.dragon.add(w); dWings.push(w); }
+  extras.dragon.add(make(...[0, 1, 2, 3].map(i => F(p(blade, '#ff7a1f', 0, 1.2 - i * .17, .47 + i * .05, .05, .14, .13), '#ffd84a'))));
+  extras.galaxy = orbit; for (let i = 0; i < 6; i++) { const m = mesh(merge(star(['#fff', '#5ff0ff', '#ff5fd2'][i % 3], 0, 0, 0, i % 2 ? .13 : .2)), GLOW, false); m.position.set(Math.cos(i * 1.047) * 1.02, Math.sin(i * 2.1) * .28, Math.sin(i * 1.047) * 1.02); orbit.add(m); } orbit.position.y = 1;
+  extras.king = new T.Group(); let cp = extras.king; for (let i = 0; i < 6; i++) { const g = new T.Group(); g.position.set(0, i ? 0 : 1.3, i ? .21 : .3); g.add(sub(plain(box.clone()), robeM, 0, 0, .105, [.62 + i * .085, .035, .23]), make(...[-1, 1].map(s => p(box, '#fff6ea', s * (.31 + i * .0425), .005, .105, .09, .06, .23)), ...(i === 5 ? [p(box, '#fff6ea', 0, .005, .23, 1.1, .065, .09)] : []))); cp.add(g); cp = g; cape.push(g); }
+  extras.astro = make(p(box, '#cfd8e6', 0, .98, .62, .62, .62, .24), p(cyl, '#ff7a2f', -.17, .62, .66, .1, .16, .1), p(cyl, '#ff7a2f', .17, .62, .66, .1, .16, .1), p(box, '#3c6df0', 0, 1.1, .745, .36, .12, .02), p(ball, '#4fdc7a', -.1, .92, .74, .04), p(ball, '#ff5f4a', .1, .92, .74, .04));
+  for (const k in extras) body.add(extras[k]);
 }
+const halo2 = mesh(new T.PlaneGeometry(4.6, 4.6), mat(T.MeshBasicMaterial, { map: HALO.map, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending, fog: false }), false); halo2.renderOrder = 7; hero.add(halo2); halo2.position.set(0, 1.1, 0);
+let look1 = FITS[0], worn = 0;
+const wear = i => {
+  const f = look1 = FITS[worn = i]; robeM.color.set(f.robe); trimM.color.set(f.trim); scarfM.color.set(f.scarf); robeM.emissive.set(f.glow || '#000'); uStar.value = f.star || 0;
+  for (const m of [skinM, earM, skinTail]) m.color.set(f.skin || '#fff'); if (f.n !== 'Galaxia') skinTail.color.set(SKIN2);
+  for (const k in hats) hats[k].visible = k === f.hat; for (const k in extras) extras[k].visible = k === f.hat;
+  halo2.visible = !!f.sup; if (f.sup) halo2.material.color.set(f.aura);
+  tail.visible = bow.visible = f.hat !== 'king'; scarf[0].visible = f.hat !== 'king' && f.hat !== 'astro';
+};
+wear(store.fit);
 hero.add(body); scene.add(hero);
-const bubble = new T.Mesh(fine, mat(T.MeshLambertMaterial, { transparent: true, depthWrite: false }, { bub: 1 })); bubble.scale.setScalar(1.3); bubble.position.y = 1; bubble.renderOrder = 10; hero.add(bubble);
+const bubble = new T.Mesh(fine, bubM); bubble.scale.setScalar(1.3); bubble.position.y = 1; bubble.renderOrder = 10; hero.add(bubble);
 const kite = make(p(box, VERM, 0, 0, 0, 1.6, .06, 1.6, 0, .785), p(box, '#fff6ea', 0, .02, 0, 1.6, .06, .2, 0, .785), p(box, '#fff6ea', 0, .02, 0, .2, .06, 1.6, 0, .785), p(cyl, '#f7c548', 0, .04, 0, .34, .06, .34), ...[0, 1, 2, 3].map(i => p(box, i % 2 ? '#fff6ea' : '#f7c548', Math.sin(i * 1.5) * .12, -.05 * i, 1.35 + i * .42, .3, .04, .3, 0, .785)), p(cy6, PLUM, -.3, -.5, 0, .025, 1, .025, 0, 0, -.25), p(cy6, PLUM, .3, -.5, 0, .025, 1, .025, 0, 0, .25));
 kite.position.y = 3.05; hero.add(kite);
 const pull = mesh(new T.TorusGeometry(1.15, .035, 6, 40), mat(T.MeshBasicMaterial, { color: '#ff6a5c', transparent: true, opacity: .75, blending: T.AdditiveBlending, depthWrite: false, fog: false }), false); pull.renderOrder = 9; hero.add(pull);
@@ -553,6 +651,7 @@ const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u
 addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') return G.mode === 'run' ? pause() : G.mode === 'pause' ? resume() : 0;
   if (G.mode === 'run' && KEY[e.code]) { e.preventDefault(); if (!e.repeat) act(KEY[e.code]); }
+  else if (G.mode === 'menu' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); choose(sel + (e.code === 'ArrowLeft' ? -1 : 1)); }
   else if ((e.code === 'Space' || e.code === 'Enter') && document.activeElement.tagName !== 'BUTTON') { if (G.mode === 'menu' || G.mode === 'over') start(); }
 });
 let sw = null;
@@ -562,19 +661,32 @@ addEventListener('pointermove', e => { if (!sw) return; const x = e.clientX - sw
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => sw = null);
 
 const show = m => { G.mode = m; $('menu').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('over').hidden = m !== 'over'; $('pbtn').hidden = m !== 'run'; if (document.activeElement) document.activeElement.blur(); };
-function start() { audio(); reset(); show('run'); say('Utekaj, hus je za tebou!', 1800); honk(); }
+function start() { audio(); wear(store.fit); reset(); show('run'); say('Utekaj, hus je za tebou!', 1800); honk(); }
 function pause() { show('pause'); }
 function resume() { audio(); show('run'); }
-const menu = () => { reset(); G.speed = 0; show('menu'); fits(); };
+const menu = () => { reset(); G.speed = 0; show('menu'); sel = store.fit; wear(sel); fits(true); };
 const bank = () => { store.coins += G.coins; G.coins = 0; save(); };
-function fits() {
-  $('coins').textContent = store.coins; $('score').textContent = 'Rekord ' + store.best;
-  $('fits').innerHTML = FITS.map(([n, c, , cost], i) => `<button data-i="${i}" aria-pressed="${store.fit === i}"><b style="background:${c}"></b>${n}<br>${store.own.includes(i) ? store.fit === i ? 'na sebe' : 'obliecť' : cost + ' kvetov'}</button>`).join('');
+let sel = store.fit;
+const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+function fits(jump) {
+  $('coins').textContent = num(store.coins); $('score').textContent = 'Rekord ' + num(store.best);
+  if (!$('fits').children.length) $('fits').innerHTML = FITS.map((f, i) => `<button data-i="${i}" class="${f.sup ? 'sup' : ''}"><b style="background:${f.hue ? 'conic-gradient(#ff4f5e,#ffa62e,#ffe84a,#4fdc7a,#4fb8ff,#b06cff,#ff4f5e)' : `linear-gradient(135deg,${f.robe} 55%,${f.trim} 56%)`}"></b>${f.n}<br><span></span></button>`).join('');
+  [...$('fits').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === sel); b.querySelector('span').textContent = store.fit === i ? 'na sebe' : store.own.includes(i) ? 'máš' : num(FITS[i].cost); });
+  const own = store.own.includes(sel), miss = FITS[sel].cost - store.coins, b = $('buy'); b.hidden = own; b.disabled = miss > 0;
+  b.textContent = miss > 0 ? `Chýba ti ${num(miss)} kvetov` : `Kúpiť za ${num(FITS[sel].cost)} kvetov`;
+  const c = $('fits').children[sel], box = $('fits'); box.scrollTo({ left: c.offsetLeft - box.offsetLeft - (box.clientWidth - c.offsetWidth) / 2, behavior: jump || calm ? 'auto' : 'smooth' });
 }
-$('fits').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; audio();
-  if (!store.own.includes(i)) { if (store.coins < FITS[i][3]) return say('Chýba ti ' + (FITS[i][3] - store.coins) + ' kvetov'); store.coins -= FITS[i][3]; store.own.push(i); }
-  store.fit = i; wear(i); save(); fits(); tone(660, .2, .15); burst(0, 1.3, .6, 14, PINKS);
+// Ťuknutie skin vyskúša na Ňufkovi, kúpa je až samostatným tlačidlom
+function choose(i) {
+  sel = (i + FITS.length) % FITS.length; wear(sel); if (store.own.includes(sel)) { store.fit = sel; save(); }
+  audio(); fits(); tone(520, .12, .1); burst(0, 1.3, .6, FITS[sel].sup ? 26 : 10, FITS[sel].trail || PINKS);
+}
+$('fits').onclick = e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.i); };
+$('prev').onclick = () => choose(sel - 1); $('next').onclick = () => choose(sel + 1);
+$('buy').onclick = () => {
+  const f = FITS[sel]; if (store.own.includes(sel) || store.coins < f.cost) return;
+  store.coins -= f.cost; store.own.push(sel); store.fit = sel; save(); fits(); say(f.n + ' je tvoj!');
+  [523, 659, 784, 1047].forEach((n, i) => AC && tone(n, .25, .14, 'triangle', n, AC.currentTime + i * .08)); burst(0, 1.4, .6, f.sup ? 70 : 34, f.trail || PINKS, 1.3); ring(0, 1.2, .5, f.sup ? 4 : 2.6, '#ffd166');
 };
 $('play').onclick = $('again').onclick = start; $('pbtn').onclick = pause; $('resume').onclick = resume; $('home').onclick = menu;
 $('quit').onclick = () => { bank(); menu(); };
@@ -697,7 +809,7 @@ const draw = dt => {
   // Ňufko
   const ph = G.dist * 1.05, sl = run && G.slide > 0 && !fly, off = G.lane * LANE - G.x;
   if (wasAir && !G.air && run) { squash = 1; ring(G.x, G.y + .06, 0, 1.7, '#fff', 1); } wasAir = G.air; squash = damp(squash, 0, 11, dt);
-  yaw = damp(yaw, idle ? Math.PI : 0, 9, dt);
+  yaw = damp(yaw, idle ? Math.PI + Math.sin(G.t * .55) * .75 : 0, idle ? 4 : 9, dt);
   hero.position.set(G.x, G.y, 0); hero.rotation.set(0, yaw - (run ? clamp(off * .28, -.5, .5) : 0), run ? clamp(off * -.14, -.3, .3) : 0);
   const st = run && G.air && !fly ? clamp(Math.abs(G.vy) * .012, 0, .14) : 0; body.scale.set(1 + squash * .16 - st * .5, 1 - squash * .22 + st, 1 + squash * .16 - st * .5);
   body.rotation.x = damp(body.rotation.x, dying ? 1.35 : sl ? 1.25 : fly ? -.6 : run ? -.16 - sp * .1 : 0, 18, dt);
@@ -708,11 +820,20 @@ const draw = dt => {
   head.rotation.set(run ? .1 : 0, idle ? Math.sin(G.t * .9) * .25 : 0, idle ? Math.sin(G.t * 1.7) * .07 : clamp(off * .1, -.2, .2));
   lids.visible = dying || G.t % 3.4 < .12; ears.forEach((e, i) => e.rotation.z = (i ? 1 : -1) * (run ? .25 + Math.sin(ph * 2) * .3 + (G.air ? .5 : 0) : Math.sin(G.t * 2 + i) * .08));
   tail.rotation.z = Math.sin(G.t * (run ? 16 : 5)) * .45;
-  const lift = run ? .1 + Math.min(.12, G.vy * -.012) : -1.2; scarf.forEach((g, i) => { g.rotation.x = i ? run ? Math.sin(G.t * 13 - i * 1.1) * .26 : -.05 : lift; g.rotation.y = run ? clamp(-off * .12, -.25, .25) + Math.sin(G.t * 6 - i) * .1 : 0; });
+  const lift = run ? .1 + Math.min(.12, G.vy * -.012) : 1.25; scarf.forEach((g, i) => { g.rotation.x = i ? run ? Math.sin(G.t * 13 - i * 1.1) * .26 : -.05 : lift; g.rotation.y = run ? clamp(-off * .12, -.25, .25) + Math.sin(G.t * 6 - i) * .1 : 0; });
   bubble.visible = !!G.pw.shield; kite.visible = fly; kite.rotation.z = Math.sin(G.t * 3) * .12; pull.visible = !!G.pw.magnet; if (pull.visible) { const k = 1 - G.t * 1.6 % 1; pull.scale.setScalar(.4 + k * 1.3); pull.material.opacity = .8 * (1 - k); pull.position.y = 1; pull.rotation.x = 1.57; }
   hero.visible = !(run && G.safe > 0 && G.t * 14 % 2 < .7);
-  if (run && !G.air) { const f = Math.floor(ph / Math.PI); if (f !== foot) { foot = f; burst(G.x + (f % 2 ? .2 : -.2), G.y + .06, .3, sl ? 4 : 2, ['#ffd3e0', '#fff6ea', '#ff9dbd'], .45, .75); } }
+  if (run && !G.air) { const f = Math.floor(ph / Math.PI); if (f !== foot) { foot = f; burst(G.x + (f % 2 ? .2 : -.2), G.y + .06, .3, sl ? 4 : 2, look1.trail || ['#ffd3e0', '#fff6ea', '#ff9dbd'], .45, .75); } }
   else if (fly && G.t * 20 % 1 < .4) burst(G.x + rnd(-.8, .8), G.y + 2.6, 1.4, 1, ['#ffd166', '#ff86ae', '#fff'], .3, .8);
+
+  // super skiny: krídla, plášť, obežnica, dúhová látka a žiarivá stopa
+  if (look1.sup) {
+    const fl = Math.sin(G.t * (run ? 9 : 3)) * (run ? .4 : .22); dWings.forEach((w, i) => { w.rotation.y = (i ? -1 : 1) * (-.35 + fl); w.rotation.z = (i ? 1 : -1) * fl * .3; });
+    orbit.rotation.y = G.t * 1.7; halo2.rotation.y = -hero.rotation.y; halo2.position.z = idle ? .8 * -Math.cos(yaw) : -.9; halo2.position.x = idle ? .8 * -Math.sin(yaw) * -1 : 0; halo2.scale.setScalar(1 + Math.sin(G.t * 3) * .07);
+    cape.forEach((g, i) => g.rotation.x = i ? run ? Math.sin(G.t * 11 - i * .9) * .13 - .05 : .03 + Math.sin(G.t * 2 - i * .6) * .04 : run ? 1.05 - Math.min(.5, Math.max(-.2, G.vy * -.03)) : 1.3);
+    if (look1.hue) { robeM.color.setHSL(G.t * .16 % 1, .9, .5); scarfM.color.setHSL((G.t * .16 + .4) % 1, .8, .6); }
+    if (run && q < 3 && (G.trailT = (G.trailT || 0) - dt) <= 0) { G.trailT = .045; burst(G.x + rnd(-.45, .45), G.y + rnd(.4, 1.5), .7, 1, look1.trail, .28, 1.15); }
+  }
 
   // hus
   gz = damp(gz, dying ? 1.5 : run && G.stumble > 0 ? 2.5 : 10, dying ? 5 : 2.6, dt);
@@ -767,7 +888,7 @@ const tick = dt => {
 let last = 0;
 const loop = t => { requestAnimationFrame(loop); const ms = t - last; last = t; if (G.mode !== 'pause') watch(ms); tick(Math.min(.1, ms / 1000 || 0)); };
 menu(); requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
-window.nufko = { G, act, start, step, tick, R, segs, items: () => items, bonus: k => { bonus = { k, x: G.x, z: -4 }; }, zone: z => { segNo = z * 11; segs.forEach(dress); }, q: n => { qLock = true; quality(n); size(); }, tier: () => q };   // na testovanie
+window.nufko = { G, act, start, step, tick, R, segs, items: () => items, bonus: k => { bonus = { k, x: G.x, z: -4 }; }, wear, FITS, zone: z => { segNo = z * 11; segs.forEach(dress); }, q: n => { qLock = true; quality(n); size(); }, tier: () => q };   // na testovanie
 }
 </script>
 </body>
