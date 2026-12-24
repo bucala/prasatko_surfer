@@ -2,7 +2,7 @@
 
 Originálna 3D bežecká hra v prehliadači. Prasiatko Ňufko uteká sakurovou krajinou pred nahnevanou husou.
 
-**Spustenie:** otvor `index.html` v prehliadači. Netreba nič inštalovať.
+**Spustenie:** otvor `index.html` v prehliadači. Celá hra je v tomto jednom súbore, netreba nič inštalovať a funguje aj offline.
 
 | Akcia | Klávesnica | Mobil |
 | --- | --- | --- |
@@ -16,5 +16,5 @@ Originálna 3D bežecká hra v prehliadači. Prasiatko Ňufko uteká sakurovou k
 - Bonusy: magnet, bublina (jeden náraz zadarmo), skóre ×2 a šarkan (let).
 - Za kvety si v menu kúpiš nové oblečenie. Postup sa ukladá v prehliadači.
 
-Kód je v `game.js`, vzhľad menu v `index.html`. Grafika, hudba aj zvuky vznikajú priamo v kóde.
-Používa [three.js](https://threejs.org) (MIT, `vendor/`).
+Grafika, hudba aj zvuky vznikajú priamo v kóde.
+Používa [three.js](https://threejs.org) (MIT) a písmo Baloo 2 (SIL OFL 1.1), obe sú vložené v súbore.
