@@ -27,9 +27,13 @@ Prasiatko Ňufko uteká rozkvitnutou krajinou pred nahnevanou husou.
 | Skok | <kbd>↑</kbd>, <kbd>W</kbd> alebo <kbd>medzerník</kbd> | 👆 potiahnuť hore |
 | Kĺzanie | <kbd>↓</kbd> alebo <kbd>S</kbd> | 👇 potiahnuť dole |
 | Pauza | <kbd>P</kbd> alebo <kbd>Esc</kbd> | ⏸️ tlačidlo hore |
+| Celá obrazovka | <kbd>F</kbd> | ⛶ tlačidlo hore |
 
 > [!TIP]
 > Na mobile jedno potiahnutie znamená jeden krok. Pred ďalším zdvihni prst.
+
+> [!NOTE]
+> Tlačidlo celej obrazovky sa zobrazí len tam, kde ju prehliadač povoľuje. Safari na iPhone ju stránkam zvyčajne nepovoľuje.
 
 ### Ako prežiť
 
