@@ -61,6 +61,8 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 .buy:disabled{background:#eadfd6;cursor:default}
 .chip{white-space:nowrap}
 @media(max-width:480px){.chip{font-size:18px;padding:4px 10px}.top{gap:7px}}
+.ico,.chip{flex-shrink:0}
+@media(max-width:400px){#hud{padding:10px}.chip{font-size:15px;padding:4px 8px}.chip svg{width:19px;height:19px}.top{gap:6px}}
 .big{font-size:56px;font-weight:800;line-height:1;color:var(--red)}
 #over,#pause{justify-content:center;background:#4a173680}
 @media(max-height:520px){h1{margin-top:0;font-size:32px}.panel{padding:12px}.hint{display:none}}
@@ -74,6 +76,7 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
     <div class="chip"><svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true"><g fill="#f0a500"><circle cy="-6" r="5"/><circle cx="5.7" cy="-1.9" r="5"/><circle cx="3.5" cy="4.9" r="5"/><circle cx="-3.5" cy="4.9" r="5"/><circle cx="-5.7" cy="-1.9" r="5"/></g><circle r="3" fill="#fff3c0"/></svg><span id="coins">0</span></div>
     <span class="sp"></span>
     <button class="ico" id="mute" aria-label="Zvuk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="wave" d="M17 8.5a5 5 0 0 1 0 7"/></svg></button>
+    <button class="ico" id="full" aria-label="Celá obrazovka" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path id="fico" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <button class="ico" id="pbtn" aria-label="Pauza" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></svg></button>
   </div>
   <div id="pw"></div>
@@ -664,9 +667,27 @@ const ring = (x, y, z, size, c, flat) => { const m = rings[ri = (ri + 1) % 6]; m
 
 // ---------- automatická kvalita: keď klesnú FPS, uberie rozlíšenie a tiene, nie plynulosť ----------
 const DPR = Math.min(devicePixelRatio, small ? 1.75 : 2), TIER = [1, .82, .66, .5];
-let q = small && (navigator.hardwareConcurrency || 8) <= 4 ? 1 : 0, qLock = false, avg = 16, qWait = 1.5, sceneShadow = true;
+let q = small && (navigator.hardwareConcurrency || 8) <= 4 ? 1 : 0, qLock = false, sceneShadow = true;
 const quality = n => { q = n; sceneShadow = n < 2; R.setPixelRatio(Math.max(.6, DPR * TIER[n])); petals.geometry.instanceCount = petals.userData.n * [1, .8, .5, .3][n] | 0; flies.geometry.instanceCount = flies.userData.n * [1, 1, .6, .4][n] | 0; };
-const watch = ms => { if (qLock || ms > 250) return; avg += (ms - avg) * .06; qWait -= ms / 1000; if (avg > 20.5 && qWait < 0 && q < 3) { quality(q + 1); size(); qWait = 1.2; avg = 16; } };
+// ---------- tempo snímok: displej 30, 60, 90, 120 Hz (aj iné) ----------
+// per = perióda displeja v ms, div = každá koľká obnova sa kreslí (1 = každá)
+const HZ = [30, 60, 90, 120, 144, 165, 240], snapMs = ms => { const f = HZ.find(f => Math.abs(ms * f / 1000 - 1) < .08); return f ? 1000 / f : ms; };
+let per = 1000 / 60, div = 1, avg = per, raw = per, err = 0, qWait = 1.5, slow0 = null, probe = [];
+const budget = () => Math.max(per, 1000 / 120) * div;
+const setPer = ms => { per = snapMs(ms); avg = budget(); raw = per; err = 0; };
+// Pred prvou snímkou sa zmeria displej bez kreslenia, takže výsledok neskreslí pomalá grafika
+const measure = ms => { probe.push(ms); if (probe.length < 16) return; setPer(probe.slice(4).sort((a, b) => a - b)[5]); probe = null; };
+// Zarovná čas snímky na násobok periódy displeja; nepresnosť časovača sa tak neprejaví trhaním a zvyšok sa pomaly dorovná
+const even = ms => { const k = Math.round(ms / per), o = k * per; if (!k || Math.abs(ms - o) > per * .22) return ms; err = clamp(err + ms - o, -per, per); const c = clamp(err * .1, -per * .02, per * .02); err -= c; return o + c; };
+// Keď zariadenie nestíha svoj displej: najprv ubrať kvalitu, potom kresliť pravidelne každú druhú obnovu
+const watch = ms => {
+  if (qLock) return; const b = budget(); avg += (Math.min(ms, b * 4) - avg) * (1 - Math.exp(-ms / 270)); if ((qWait -= ms / 1000) > 0 || avg < b * 1.25) return;
+  if (q < 3) { slow0 ||= [avg, q]; quality(q + 1); size(); avg = b; qWait = 1.2; return; }
+  if (slow0 && avg > slow0[0] * .9) { quality(slow0[1]); size(); setPer(avg / div); }   // nižšia kvalita nepomohla: tempo obmedzuje systém (napr. šetrenie batérie), kvalitu vrátiť
+  else if (avg > b * 1.45 && b < 17) { div *= 2; quality(1); size(); avg = budget(); }
+  else return;
+  slow0 = null; qWait = 2;
+};
 
 // ---------- zvuk ----------
 let AC, master, noise, beat = 0, nextT = 0, note = 4;
@@ -746,6 +767,7 @@ const act = d => {
 const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', Space: 'u', ArrowDown: 'd', KeyS: 'd' };
 addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') return G.mode === 'run' ? pause() : G.mode === 'pause' ? resume() : 0;
+  if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) return full();
   if (G.mode === 'run' && KEY[e.code]) { e.preventDefault(); if (!e.repeat) act(KEY[e.code]); }
   else if (G.mode === 'menu' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); choose(sel + (e.code === 'ArrowLeft' ? -1 : 1)); }
   else if ((e.code === 'Space' || e.code === 'Enter') && document.activeElement.tagName !== 'BUTTON') { if (G.mode === 'menu' || G.mode === 'over') start(); }
@@ -791,6 +813,19 @@ $('quit').onclick = () => { bank(); menu(); };
 const muteUI = () => { $('wave').setAttribute('d', store.mute ? 'M17 9l5 6M22 9l-5 6' : 'M17 8.5a5 5 0 0 1 0 7'); $('mute').setAttribute('aria-pressed', store.mute); };
 $('mute').onclick = () => { store.mute = !store.mute; audio(); if (master) master.gain.value = store.mute ? 0 : .5; muteUI(); save(); $('mute').blur(); };
 muteUI();
+// Celá obrazovka: tlačidlo sa ukáže len tam, kde ju prehliadač dovolí
+const D = document, fsOn = () => !!(D.fullscreenElement || D.webkitFullscreenElement), fsOk = !!(D.fullscreenEnabled || D.webkitFullscreenEnabled); let fsAsked = false;
+const full = () => {
+  if (!fsOk) return; const e = D.documentElement; fsAsked = true;
+  try { const w = fsOn() ? (D.exitFullscreen || D.webkitExitFullscreen).call(D) : e.requestFullscreen ? e.requestFullscreen({ navigationUI: 'hide' }) : e.webkitRequestFullscreen(); w?.catch?.(() => { fsAsked = false; }); } catch { fsAsked = false; }
+};
+const fullUI = () => {
+  const on = fsOn(); $('fico').setAttribute('d', on ? 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5' : 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'); $('full').setAttribute('aria-pressed', on);
+  if (!on && !fsAsked && G.mode === 'run') pause();   // režim ukončil systém (Esc, gesto späť), nie tlačidlo
+  fsAsked = false;
+};
+$('full').hidden = !fsOk; $('full').onclick = () => { full(); $('full').blur(); };
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) D.addEventListener(n, fullUI);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'run') pause(); });
 
 // ---------- kolízie ----------
@@ -939,7 +974,7 @@ const draw = dt => {
   bubble.visible = !!G.pw.shield; kite.visible = fly; kite.rotation.z = Math.sin(G.t * 3) * .12; pull.visible = !!G.pw.magnet; if (pull.visible) { const k = 1 - G.t * 1.6 % 1; pull.scale.setScalar(.4 + k * 1.3); pull.material.opacity = .8 * (1 - k); pull.position.y = 1; pull.rotation.x = 1.57; }
   hero.visible = !(run && G.safe > 0 && G.t * 14 % 2 < .7);
   if (run && !G.air) { const f = Math.floor(ph / Math.PI); if (f !== foot) { foot = f; burst(G.x + (f % 2 ? .2 : -.2), G.y + .06, .3, sl ? 4 : 2, look1.trail || ['#ffd3e0', '#fff6ea', '#ff9dbd'], .45, .75); } }
-  else if (fly && G.t * 20 % 1 < .4) burst(G.x + rnd(-.8, .8), G.y + 2.6, 1.4, 1, ['#ffd166', '#ff86ae', '#fff'], .3, .8);
+  else if (fly && (G.kiteT = (G.kiteT || 0) - dt) <= 0 && (G.kiteT = .04)) burst(G.x + rnd(-.8, .8), G.y + 2.6, 1.4, 1, ['#ffd166', '#ff86ae', '#fff'], .3, .8);
 
   // super skiny: krídla, plášť, obežnica, dúhová látka a žiarivá stopa
   if (look1.sup) {
@@ -947,7 +982,7 @@ const draw = dt => {
     orbit.rotation.y = G.t * 1.7; halo2.rotation.y = -hero.rotation.y; halo2.position.z = idle ? .8 * -Math.cos(yaw) : -.9; halo2.position.x = idle ? .8 * -Math.sin(yaw) * -1 : 0; halo2.scale.setScalar(1 + Math.sin(G.t * 3) * .07);
     cape.forEach((g, i) => g.rotation.x = i ? run ? Math.sin(G.t * 11 - i * .9) * .13 - .05 : .03 + Math.sin(G.t * 2 - i * .6) * .04 : run ? 1.05 - Math.min(.5, Math.max(-.2, G.vy * -.03)) : 1.3);
     if (look1.hue) { robeM.color.setHSL(G.t * .16 % 1, .9, .5); scarfM.color.setHSL((G.t * .16 + .4) % 1, .8, .6); }
-    if (run && q < 3 && (G.trailT = (G.trailT || 0) - dt) <= 0) { G.trailT = .045; burst(G.x + rnd(-.45, .45), G.y + rnd(.4, 1.5), .7, 1, look1.trail, .28, 1.15); }
+    if (run && q < 3 && (G.trailT = (G.trailT || 0) - dt) <= 0) { G.trailT = Math.max(0, G.trailT + .045); burst(G.x + rnd(-.45, .45), G.y + rnd(.4, 1.5), .7, 1, look1.trail, .28, 1.15); }
   }
 
   // hus
@@ -960,7 +995,7 @@ const draw = dt => {
   // mince, iskry, kruhy
   const M = coinM.instanceMatrix.array; let n = 0;
   for (const c of coins) if (c.z > -150) { const a = G.t * 3.2 + c.z * .12, C = Math.cos(a), S = Math.sin(a), k = n++ * 16; M[k] = C; M[k + 1] = 0; M[k + 2] = -S; M[k + 3] = 0; M[k + 4] = 0; M[k + 5] = 1; M[k + 6] = 0; M[k + 7] = 0; M[k + 8] = S; M[k + 9] = 0; M[k + 10] = C; M[k + 11] = 0; M[k + 13] = c.y; M[k + 15] = 1; if (turn) { const E = legs[c.z < turn.z ? 1 - cur : cur].matrix.elements; M[k + 12] = E[0] * c.x + E[8] * c.z + E[12]; M[k + 14] = E[2] * c.x + E[10] * c.z + E[14]; } else { M[k + 12] = c.x; M[k + 14] = c.z; } }
-  coinM.count = n; coinM.visible = n > 0; coinM.instanceMatrix.needsUpdate = true;
+  coinM.count = n; coinM.visible = n > 0; coinM.instanceMatrix.clearUpdateRanges(); coinM.instanceMatrix.addUpdateRange(0, n * 16); coinM.instanceMatrix.needsUpdate = n > 0;
   fxM.visible = fxOn > 0;
   if (fxOn > 0) {
     fxOn -= dt; const A = fxM.instanceMatrix.array;
@@ -1000,10 +1035,17 @@ const tick = dt => {
   for (const k in TYPES) for (const g of TYPES[k].g) w.add(mesh(g)); w.add(mesh(sea, WATER));
   const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); scene.add(w); mood(0); R.setSize(64, 64, false); R.render(scene, cam); scene.remove(w); hid.forEach(o => o.visible = false); size();
 }
-let last = 0;
-const loop = t => { requestAnimationFrame(loop); const ms = t - last; last = t; if (G.mode !== 'pause') watch(ms); tick(Math.min(.1, ms / 1000 || 0)); };
-menu(); requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
-window.nufko = { G, act, start, step, tick, R, segs, items: () => items, bonus: k => { bonus = { k, x: G.x, z: -4 }; }, wear, FITS, zone: z => { segNo = z * 11; segs.forEach(dress); }, turn: () => turn, world: () => world, q: n => { qLock = true; quality(n); size(); }, tier: () => q };   // na testovanie
+let last = 0, lastRaf = 0;
+const loop = t => {
+  requestAnimationFrame(loop); const gap = t - lastRaf, ms = t - last; lastRaf = t;
+  if (ms > 250) { last = t; err = 0; return tick(.1); }   // návrat z pozadia
+  if (probe) { last = t; return measure(gap); }
+  raw += (gap - raw) * .04; if (raw < per * .8) { setPer(raw); slow0 = null; qWait = 1; }   // displej zrýchlil
+  if (div > 1 && ms < per * (div - .5)) return;
+  last = t; if (G.mode !== 'pause') watch(ms); tick(Math.min(.1, even(ms) / 1000));
+};
+menu(); tick(0); requestAnimationFrame(t => { last = lastRaf = t; requestAnimationFrame(loop); });
+window.nufko = { G, act, start, step, tick, R, segs, items: () => items, bonus: k => { bonus = { k, x: G.x, z: -4 }; }, wear, FITS, zone: z => { segNo = z * 11; segs.forEach(dress); }, turn: () => turn, world: () => world, q: n => { qLock = true; quality(n); size(); }, tier: () => q, pace: () => ({ hz: +(1000 / per).toFixed(1), div, q }) };   // na testovanie
 }
 </script>
 </body>

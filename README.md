@@ -1,25 +1,201 @@
-# Ňufko: Sakura beh
+<div align="center">
 
-Originálna 3D bežecká hra v prehliadači. Prasiatko Ňufko uteká sakurovou krajinou pred nahnevanou husou.
+# 🌸 Ňufko: Sakura beh 🐷
 
-**Spustenie:** otvor `index.html` v prehliadači. Celá hra je v tomto jednom súbore, netreba nič inštalovať a funguje aj offline.
+**Originálna 3D bežecká hra v jedinom HTML súbore.**<br>
+Prasiatko Ňufko uteká rozkvitnutou krajinou pred nahnevanou husou.
+
+<img src="docs/sakura.jpg" width="820" alt="Ňufko beží po kamennej ceste medzi rozkvitnutými sakurami, v pozadí je zasnežená hora">
+
+[▶️ Spustenie](#spustenie) · [🎮 Ovládanie](#ovladanie) · [🗺️ Krajiny](#krajiny) · [🐷 Skiny](#skiny) · [⚙️ Pod kapotou](#pod-kapotou)
+
+</div>
+
+<a id="spustenie"></a>
+## ▶️ Spustenie
+
+1. Stiahni [`index.html`](index.html) (na stránke súboru tlačidlo **Download raw file**).
+2. Otvor ho v prehliadači.
+3. Bež! Netreba nič inštalovať a hra funguje aj offline.
+
+<a id="ovladanie"></a>
+## 🎮 Ovládanie
 
 | Akcia | Klávesnica | Mobil |
-| --- | --- | --- |
-| Zmena pruhu | ← → / A D | potiahnuť do strany |
-| Skok | ↑ / W / medzerník | potiahnuť hore |
-| Kĺzanie | ↓ / S | potiahnuť dole |
-| Pauza | P / Esc | tlačidlo hore |
+| :-- | :-: | :-: |
+| Zmena pruhu | <kbd>←</kbd> <kbd>→</kbd> alebo <kbd>A</kbd> <kbd>D</kbd> | 👈 👉 potiahnuť do strany |
+| Skok | <kbd>↑</kbd>, <kbd>W</kbd> alebo <kbd>medzerník</kbd> | 👆 potiahnuť hore |
+| Kĺzanie | <kbd>↓</kbd> alebo <kbd>S</kbd> | 👇 potiahnuť dole |
+| Pauza | <kbd>P</kbd> alebo <kbd>Esc</kbd> | ⏸️ tlačidlo hore |
+| Celá obrazovka | <kbd>F</kbd> | ⛶ tlačidlo hore |
 
-Na mobile jedno potiahnutie znamená jeden krok. Pred ďalším zdvihni prst.
+> [!TIP]
+> Na mobile jedno potiahnutie znamená jeden krok. Pred ďalším zdvihni prst.
 
-- Klády a ploty preskoč, pod závesmi sa kĺž, bubny preskoč, na vozíky vybehni po rampe.
-- Prvé zakopnutie privolá hus. Ak zakopneš znova do 5 sekúnd, chytí ťa.
-- Bonusy: magnet, bublina (jeden náraz zadarmo), skóre ×2 a šarkan (let).
-- Za kvety si v menu kúpiš skiny: 9 bežných (do 6 500) a 3 super skiny – Drak (12 000), Galaxia (25 000) a Dúhový kráľ (50 000). Každý si pred kúpou vyskúšaš. Postup sa ukladá v prehliadači.
-- Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko ju zabehne sám, okolo rohu nie sú žiadne prekážky.
-- Krajiny sa striedajú: sakurová (sad, mestečko, jazerá, bambusový háj) → javorové hory (les, tekvicové polia) → snehové kráľovstvo (les, ľadové jazero) → znova sakurová. Mení sa aj deň, západ slnka a noc.
-- Keď zariadenie nestíha, hra sama zníži rozlíšenie a tiene, aby ostala plynulá.
+> [!NOTE]
+> Tlačidlo celej obrazovky sa zobrazí len tam, kde ju prehliadač povoľuje. Safari na iPhone ju stránkam zvyčajne nepovoľuje.
 
-Grafika, hudba aj zvuky vznikajú priamo v kóde.
-Používa [three.js](https://threejs.org) (MIT) a písmo Baloo 2 (SIL OFL 1.1), obe sú vložené v súbore.
+### Ako prežiť
+
+Klikni na to, čo ťa zaujíma:
+
+<details>
+<summary><b>🚧 Prekážky</b></summary>
+<br>
+
+| Prekážka | Čo s ňou | Keď to nevyjde |
+| :-- | :-- | :-- |
+| Klády a ploty | preskoč | zakopnutie |
+| Závesy | kĺž sa popod ne | koniec behu |
+| Kotúľajúce sa bubny | preskoč alebo uhni | koniec behu |
+| Vozíky | uhni, alebo na ne vybehni po rampe | zboku zakopnutie, spredu koniec behu |
+
+</details>
+
+<details>
+<summary><b>🪿 Hus</b></summary>
+<br>
+
+Prvé zakopnutie privolá hus. Ak do 5 sekúnd zakopneš znova, chytí ťa. Záves, bubon a čelný náraz do vozíka ukončia beh hneď.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Beh" as beh
+    state "Hus je za tebou" as hus
+    state "Koniec behu" as koniec
+    [*] --> beh
+    beh --> hus: zakopnutie
+    hus --> beh: 5 s bez chyby
+    hus --> koniec: ďalšie zakopnutie
+    beh --> koniec: tvrdý náraz
+    hus --> koniec: tvrdý náraz
+```
+
+</details>
+
+<details>
+<summary><b>🎁 Bonusy</b></summary>
+<br>
+
+| Bonus | Účinok | Trvanie |
+| :-- | :-- | --: |
+| 🧲 Magnet | pritiahne kvety zo všetkých pruhov | 9 s |
+| 🫧 Bublina | jeden náraz zadarmo | 14 s |
+| ✖️ Skóre ×2 | dvojnásobné body | 12 s |
+| 🪁 Šarkan | let ponad prekážky, plný kvetov | 6 s |
+
+</details>
+
+<a id="krajiny"></a>
+## 🗺️ Krajiny
+
+Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko ju zabehne sám a okolo rohu nie sú žiadne prekážky.
+
+<div align="center">
+<img src="docs/odbocka.gif" width="560" alt="Animácia: Ňufko odbočí doprava zo sakurovej krajiny do jesenných javorových hôr">
+</div>
+
+```mermaid
+flowchart LR
+    A["🌸 Sakurová krajina"] -- "1 min, vpravo" --> B["🍁 Javorové hory"]
+    B -- "1 min, vľavo" --> C["❄️ Snehové kráľovstvo"]
+    C -- "1 min, vpravo" --> A
+    style A fill:#ffc9d8,stroke:#c2476f,color:#4a1736
+    style B fill:#f6b04a,stroke:#a8481c,color:#4a1736
+    style C fill:#dcebfa,stroke:#4f7fb5,color:#4a1736
+```
+
+<table>
+<tr>
+<td width="50%"><img src="docs/javorove-hory.jpg" alt="Javorové hory s oranžovými stromami a veterným mlynom"><br><b>🍁 Javorové hory</b><br>javorový les, skaly, mlyny a tekvicové polia</td>
+<td width="50%"><img src="docs/snehove-kralovstvo.jpg" alt="Zasnežené smreky a snehuliaci pri západe slnka"><br><b>❄️ Snehové kráľovstvo</b><br>zasnežený les, zruby, snehuliaci a ľadové jazero</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/sakura.jpg" alt="Sakurová krajina cez deň"><br><b>🌸 Sakurová krajina</b><br>sad, lampiónové mestečko, jazerné záhrady a bambusový háj</td>
+<td width="50%"><img src="docs/noc.jpg" alt="Lampiónové mestečko v noci so stánkami a lampiónmi"><br><b>🌙 Deň, západ slnka a noc</b><br>striedajú sa počas behu vo všetkých krajinách</td>
+</tr>
+</table>
+
+<a id="skiny"></a>
+## 🐷 Skiny
+
+Za nazbierané kvety 🌼 si v menu kúpiš nový kostým. Každý si pred kúpou vyskúšaš a postup sa ukladá v prehliadači.
+
+### ✨ Super skiny
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="docs/skiny/drak.jpg" width="210" alt="Ňufko v skine Drak"><br><b>Drak</b><br>🌼 12 000<br><sub>krídla a ohnivá stopa</sub></td>
+<td align="center" width="33%"><img src="docs/skiny/galaxia.jpg" width="210" alt="Ňufko v skine Galaxia"><br><b>Galaxia</b><br>🌼 25 000<br><sub>svätožiara a obiehajúce hviezdy</sub></td>
+<td align="center" width="33%"><img src="docs/skiny/duhovy-kral.jpg" width="210" alt="Ňufko v skine Dúhový kráľ"><br><b>Dúhový kráľ</b><br>🌼 50 000<br><sub>koruna a dúhové farby</sub></td>
+</tr>
+</table>
+
+<details>
+<summary><b>👘 Ukázať všetkých 9 bežných skinov</b></summary>
+<br>
+<table>
+<tr>
+<td align="center" width="20%"><img src="docs/skiny/indigo.jpg" width="130" alt="Ňufko v skine Indigo"><br><b>Indigo</b><br>zadarmo</td>
+<td align="center" width="20%"><img src="docs/skiny/mata.jpg" width="130" alt="Ňufko v skine Mäta"><br><b>Mäta</b><br>🌼 150</td>
+<td align="center" width="20%"><img src="docs/skiny/rumelka.jpg" width="130" alt="Ňufko v skine Rumelka"><br><b>Rumelka</b><br>🌼 400</td></tr>
+<tr>
+<td align="center" width="20%"><img src="docs/skiny/zlaty.jpg" width="130" alt="Ňufko v skine Zlatý"><br><b>Zlatý</b><br>🌼 900</td>
+<td align="center" width="20%"><img src="docs/skiny/kuchar.jpg" width="130" alt="Ňufko v skine Kuchár"><br><b>Kuchár</b><br>🌼 1 400</td>
+<td align="center" width="20%"><img src="docs/skiny/pirat.jpg" width="130" alt="Ňufko v skine Pirát"><br><b>Pirát</b><br>🌼 2 200</td></tr>
+<tr>
+<td align="center" width="20%"><img src="docs/skiny/carodej.jpg" width="130" alt="Ňufko v skine Čarodej"><br><b>Čarodej</b><br>🌼 3 200</td>
+<td align="center" width="20%"><img src="docs/skiny/astronaut.jpg" width="130" alt="Ňufko v skine Astronaut"><br><b>Astronaut</b><br>🌼 4 500</td>
+<td align="center" width="20%"><img src="docs/skiny/rytier.jpg" width="130" alt="Ňufko v skine Rytier"><br><b>Rytier</b><br>🌼 6 500</td>
+</tr>
+</table>
+</details>
+
+<a id="pod-kapotou"></a>
+## ⚙️ Pod kapotou
+
+<details>
+<summary><b>⚡ Plynulosť na 30, 60, 90 a 120 Hz</b></summary>
+<br>
+
+Hra zmeria frekvenciu displeja a prispôsobí jej tempo. Keď zariadenie nestíha, najprv uberie rozlíšenie a tiene. Ak to nestačí, prejde na pravidelnú polovicu, napríklad zo 120 na 60 FPS. Rýchlosť hry aj výška skoku ostávajú rovnaké.
+
+```mermaid
+flowchart TD
+    A["Zmerať displej"] --> B{"Stíha zariadenie?"}
+    B -- áno --> C["Plná frekvencia a kvalita"]
+    B -- nie --> D["Znížiť rozlíšenie a tiene"]
+    D --> E{"Stíha teraz?"}
+    E -- áno --> F["Plná frekvencia, nižšia kvalita"]
+    E -- nie --> G["Pravidelná polovičná frekvencia"]
+```
+
+</details>
+
+<details>
+<summary><b>📁 Čo je v repozitári</b></summary>
+<br>
+
+| Súbor | Obsah |
+| :-- | :-- |
+| [`index.html`](index.html) | celá hra: grafika, logika, zvuk, knižnica aj písmo |
+| [`docs/`](docs) | obrázky pre toto README, hra ich nepotrebuje |
+| [`LICENSE`](LICENSE) | licencia MIT |
+
+</details>
+
+<details>
+<summary><b>📜 Použité diela</b></summary>
+<br>
+
+Grafika, hudba aj zvuky vznikajú priamo v kóde. V súbore sú vložené [three.js](https://threejs.org) (MIT) a písmo Baloo 2 (SIL OFL 1.1).
+
+</details>
+
+<div align="center">
+<br>
+
+**Koľko metrov ubehneš, kým ťa chytí hus?** 🪿
+
+</div>
