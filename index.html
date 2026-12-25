@@ -664,9 +664,27 @@ const ring = (x, y, z, size, c, flat) => { const m = rings[ri = (ri + 1) % 6]; m
 
 // ---------- automatická kvalita: keď klesnú FPS, uberie rozlíšenie a tiene, nie plynulosť ----------
 const DPR = Math.min(devicePixelRatio, small ? 1.75 : 2), TIER = [1, .82, .66, .5];
-let q = small && (navigator.hardwareConcurrency || 8) <= 4 ? 1 : 0, qLock = false, avg = 16, qWait = 1.5, sceneShadow = true;
+let q = small && (navigator.hardwareConcurrency || 8) <= 4 ? 1 : 0, qLock = false, sceneShadow = true;
 const quality = n => { q = n; sceneShadow = n < 2; R.setPixelRatio(Math.max(.6, DPR * TIER[n])); petals.geometry.instanceCount = petals.userData.n * [1, .8, .5, .3][n] | 0; flies.geometry.instanceCount = flies.userData.n * [1, 1, .6, .4][n] | 0; };
-const watch = ms => { if (qLock || ms > 250) return; avg += (ms - avg) * .06; qWait -= ms / 1000; if (avg > 20.5 && qWait < 0 && q < 3) { quality(q + 1); size(); qWait = 1.2; avg = 16; } };
+// ---------- tempo snímok: displej 30, 60, 90, 120 Hz (aj iné) ----------
+// per = perióda displeja v ms, div = každá koľká obnova sa kreslí (1 = každá)
+const HZ = [30, 60, 90, 120, 144, 165, 240], snapMs = ms => { const f = HZ.find(f => Math.abs(ms * f / 1000 - 1) < .08); return f ? 1000 / f : ms; };
+let per = 1000 / 60, div = 1, avg = per, raw = per, err = 0, qWait = 1.5, slow0 = null, probe = [];
+const budget = () => Math.max(per, 1000 / 120) * div;
+const setPer = ms => { per = snapMs(ms); avg = budget(); raw = per; err = 0; };
+// Pred prvou snímkou sa zmeria displej bez kreslenia, takže výsledok neskreslí pomalá grafika
+const measure = ms => { probe.push(ms); if (probe.length < 16) return; setPer(probe.slice(4).sort((a, b) => a - b)[5]); probe = null; };
+// Zarovná čas snímky na násobok periódy displeja; nepresnosť časovača sa tak neprejaví trhaním a zvyšok sa pomaly dorovná
+const even = ms => { const k = Math.round(ms / per), o = k * per; if (!k || Math.abs(ms - o) > per * .22) return ms; err = clamp(err + ms - o, -per, per); const c = clamp(err * .1, -per * .02, per * .02); err -= c; return o + c; };
+// Keď zariadenie nestíha svoj displej: najprv ubrať kvalitu, potom kresliť pravidelne každú druhú obnovu
+const watch = ms => {
+  if (qLock) return; const b = budget(); avg += (Math.min(ms, b * 4) - avg) * (1 - Math.exp(-ms / 270)); if ((qWait -= ms / 1000) > 0 || avg < b * 1.25) return;
+  if (q < 3) { slow0 ||= [avg, q]; quality(q + 1); size(); avg = b; qWait = 1.2; return; }
+  if (slow0 && avg > slow0[0] * .9) { quality(slow0[1]); size(); setPer(avg / div); }   // nižšia kvalita nepomohla: tempo obmedzuje systém (napr. šetrenie batérie), kvalitu vrátiť
+  else if (avg > b * 1.45 && b < 17) { div *= 2; quality(1); size(); avg = budget(); }
+  else return;
+  slow0 = null; qWait = 2;
+};
 
 // ---------- zvuk ----------
 let AC, master, noise, beat = 0, nextT = 0, note = 4;
@@ -939,7 +957,7 @@ const draw = dt => {
   bubble.visible = !!G.pw.shield; kite.visible = fly; kite.rotation.z = Math.sin(G.t * 3) * .12; pull.visible = !!G.pw.magnet; if (pull.visible) { const k = 1 - G.t * 1.6 % 1; pull.scale.setScalar(.4 + k * 1.3); pull.material.opacity = .8 * (1 - k); pull.position.y = 1; pull.rotation.x = 1.57; }
   hero.visible = !(run && G.safe > 0 && G.t * 14 % 2 < .7);
   if (run && !G.air) { const f = Math.floor(ph / Math.PI); if (f !== foot) { foot = f; burst(G.x + (f % 2 ? .2 : -.2), G.y + .06, .3, sl ? 4 : 2, look1.trail || ['#ffd3e0', '#fff6ea', '#ff9dbd'], .45, .75); } }
-  else if (fly && G.t * 20 % 1 < .4) burst(G.x + rnd(-.8, .8), G.y + 2.6, 1.4, 1, ['#ffd166', '#ff86ae', '#fff'], .3, .8);
+  else if (fly && (G.kiteT = (G.kiteT || 0) - dt) <= 0 && (G.kiteT = .04)) burst(G.x + rnd(-.8, .8), G.y + 2.6, 1.4, 1, ['#ffd166', '#ff86ae', '#fff'], .3, .8);
 
   // super skiny: krídla, plášť, obežnica, dúhová látka a žiarivá stopa
   if (look1.sup) {
@@ -947,7 +965,7 @@ const draw = dt => {
     orbit.rotation.y = G.t * 1.7; halo2.rotation.y = -hero.rotation.y; halo2.position.z = idle ? .8 * -Math.cos(yaw) : -.9; halo2.position.x = idle ? .8 * -Math.sin(yaw) * -1 : 0; halo2.scale.setScalar(1 + Math.sin(G.t * 3) * .07);
     cape.forEach((g, i) => g.rotation.x = i ? run ? Math.sin(G.t * 11 - i * .9) * .13 - .05 : .03 + Math.sin(G.t * 2 - i * .6) * .04 : run ? 1.05 - Math.min(.5, Math.max(-.2, G.vy * -.03)) : 1.3);
     if (look1.hue) { robeM.color.setHSL(G.t * .16 % 1, .9, .5); scarfM.color.setHSL((G.t * .16 + .4) % 1, .8, .6); }
-    if (run && q < 3 && (G.trailT = (G.trailT || 0) - dt) <= 0) { G.trailT = .045; burst(G.x + rnd(-.45, .45), G.y + rnd(.4, 1.5), .7, 1, look1.trail, .28, 1.15); }
+    if (run && q < 3 && (G.trailT = (G.trailT || 0) - dt) <= 0) { G.trailT = Math.max(0, G.trailT + .045); burst(G.x + rnd(-.45, .45), G.y + rnd(.4, 1.5), .7, 1, look1.trail, .28, 1.15); }
   }
 
   // hus
@@ -960,7 +978,7 @@ const draw = dt => {
   // mince, iskry, kruhy
   const M = coinM.instanceMatrix.array; let n = 0;
   for (const c of coins) if (c.z > -150) { const a = G.t * 3.2 + c.z * .12, C = Math.cos(a), S = Math.sin(a), k = n++ * 16; M[k] = C; M[k + 1] = 0; M[k + 2] = -S; M[k + 3] = 0; M[k + 4] = 0; M[k + 5] = 1; M[k + 6] = 0; M[k + 7] = 0; M[k + 8] = S; M[k + 9] = 0; M[k + 10] = C; M[k + 11] = 0; M[k + 13] = c.y; M[k + 15] = 1; if (turn) { const E = legs[c.z < turn.z ? 1 - cur : cur].matrix.elements; M[k + 12] = E[0] * c.x + E[8] * c.z + E[12]; M[k + 14] = E[2] * c.x + E[10] * c.z + E[14]; } else { M[k + 12] = c.x; M[k + 14] = c.z; } }
-  coinM.count = n; coinM.visible = n > 0; coinM.instanceMatrix.needsUpdate = true;
+  coinM.count = n; coinM.visible = n > 0; coinM.instanceMatrix.clearUpdateRanges(); coinM.instanceMatrix.addUpdateRange(0, n * 16); coinM.instanceMatrix.needsUpdate = n > 0;
   fxM.visible = fxOn > 0;
   if (fxOn > 0) {
     fxOn -= dt; const A = fxM.instanceMatrix.array;
@@ -1000,10 +1018,17 @@ const tick = dt => {
   for (const k in TYPES) for (const g of TYPES[k].g) w.add(mesh(g)); w.add(mesh(sea, WATER));
   const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); scene.add(w); mood(0); R.setSize(64, 64, false); R.render(scene, cam); scene.remove(w); hid.forEach(o => o.visible = false); size();
 }
-let last = 0;
-const loop = t => { requestAnimationFrame(loop); const ms = t - last; last = t; if (G.mode !== 'pause') watch(ms); tick(Math.min(.1, ms / 1000 || 0)); };
-menu(); requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
-window.nufko = { G, act, start, step, tick, R, segs, items: () => items, bonus: k => { bonus = { k, x: G.x, z: -4 }; }, wear, FITS, zone: z => { segNo = z * 11; segs.forEach(dress); }, turn: () => turn, world: () => world, q: n => { qLock = true; quality(n); size(); }, tier: () => q };   // na testovanie
+let last = 0, lastRaf = 0;
+const loop = t => {
+  requestAnimationFrame(loop); const gap = t - lastRaf, ms = t - last; lastRaf = t;
+  if (ms > 250) { last = t; err = 0; return tick(.1); }   // návrat z pozadia
+  if (probe) { last = t; return measure(gap); }
+  raw += (gap - raw) * .04; if (raw < per * .8) { setPer(raw); slow0 = null; qWait = 1; }   // displej zrýchlil
+  if (div > 1 && ms < per * (div - .5)) return;
+  last = t; if (G.mode !== 'pause') watch(ms); tick(Math.min(.1, even(ms) / 1000));
+};
+menu(); tick(0); requestAnimationFrame(t => { last = lastRaf = t; requestAnimationFrame(loop); });
+window.nufko = { G, act, start, step, tick, R, segs, items: () => items, bonus: k => { bonus = { k, x: G.x, z: -4 }; }, wear, FITS, zone: z => { segNo = z * 11; segs.forEach(dress); }, turn: () => turn, world: () => world, q: n => { qLock = true; quality(n); size(); }, tier: () => q, pace: () => ({ hz: +(1000 / per).toFixed(1), div, q }) };   // na testovanie
 }
 </script>
 </body>
