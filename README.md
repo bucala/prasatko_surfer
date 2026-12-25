@@ -132,9 +132,9 @@ Za nazbierané kvety 🌼 si v menu kúpiš nový kostým. Každý si pred kúpo
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="docs/skiny/drak.jpg" width="210" alt="Ňufko v skine Drak"><br><b>Drak</b><br>🌼 12 000<br><sub>krídla a ohnivá stopa</sub></td>
-<td align="center" width="33%"><img src="docs/skiny/galaxia.jpg" width="210" alt="Ňufko v skine Galaxia"><br><b>Galaxia</b><br>🌼 25 000<br><sub>svätožiara a obiehajúce hviezdy</sub></td>
-<td align="center" width="33%"><img src="docs/skiny/duhovy-kral.jpg" width="210" alt="Ňufko v skine Dúhový kráľ"><br><b>Dúhový kráľ</b><br>🌼 50 000<br><sub>koruna a dúhové farby</sub></td>
+<td align="center" width="33%"><img src="docs/skiny/drak.jpg" width="210" alt="Ňufko v skine Drak"><br><b>Drak</b><br>🌼 4 000<br><sub>krídla a ohnivá stopa</sub></td>
+<td align="center" width="33%"><img src="docs/skiny/galaxia.jpg" width="210" alt="Ňufko v skine Galaxia"><br><b>Galaxia</b><br>🌼 8 500<br><sub>svätožiara a obiehajúce hviezdy</sub></td>
+<td align="center" width="33%"><img src="docs/skiny/duhovy-kral.jpg" width="210" alt="Ňufko v skine Dúhový kráľ"><br><b>Dúhový kráľ</b><br>🌼 17 000<br><sub>koruna a dúhové farby</sub></td>
 </tr>
 </table>
 
@@ -144,16 +144,16 @@ Za nazbierané kvety 🌼 si v menu kúpiš nový kostým. Každý si pred kúpo
 <table>
 <tr>
 <td align="center" width="20%"><img src="docs/skiny/indigo.jpg" width="130" alt="Ňufko v skine Indigo"><br><b>Indigo</b><br>zadarmo</td>
-<td align="center" width="20%"><img src="docs/skiny/mata.jpg" width="130" alt="Ňufko v skine Mäta"><br><b>Mäta</b><br>🌼 150</td>
-<td align="center" width="20%"><img src="docs/skiny/rumelka.jpg" width="130" alt="Ňufko v skine Rumelka"><br><b>Rumelka</b><br>🌼 400</td></tr>
+<td align="center" width="20%"><img src="docs/skiny/mata.jpg" width="130" alt="Ňufko v skine Mäta"><br><b>Mäta</b><br>🌼 50</td>
+<td align="center" width="20%"><img src="docs/skiny/rumelka.jpg" width="130" alt="Ňufko v skine Rumelka"><br><b>Rumelka</b><br>🌼 150</td></tr>
 <tr>
-<td align="center" width="20%"><img src="docs/skiny/zlaty.jpg" width="130" alt="Ňufko v skine Zlatý"><br><b>Zlatý</b><br>🌼 900</td>
-<td align="center" width="20%"><img src="docs/skiny/kuchar.jpg" width="130" alt="Ňufko v skine Kuchár"><br><b>Kuchár</b><br>🌼 1 400</td>
-<td align="center" width="20%"><img src="docs/skiny/pirat.jpg" width="130" alt="Ňufko v skine Pirát"><br><b>Pirát</b><br>🌼 2 200</td></tr>
+<td align="center" width="20%"><img src="docs/skiny/zlaty.jpg" width="130" alt="Ňufko v skine Zlatý"><br><b>Zlatý</b><br>🌼 300</td>
+<td align="center" width="20%"><img src="docs/skiny/kuchar.jpg" width="130" alt="Ňufko v skine Kuchár"><br><b>Kuchár</b><br>🌼 500</td>
+<td align="center" width="20%"><img src="docs/skiny/pirat.jpg" width="130" alt="Ňufko v skine Pirát"><br><b>Pirát</b><br>🌼 750</td></tr>
 <tr>
-<td align="center" width="20%"><img src="docs/skiny/carodej.jpg" width="130" alt="Ňufko v skine Čarodej"><br><b>Čarodej</b><br>🌼 3 200</td>
-<td align="center" width="20%"><img src="docs/skiny/astronaut.jpg" width="130" alt="Ňufko v skine Astronaut"><br><b>Astronaut</b><br>🌼 4 500</td>
-<td align="center" width="20%"><img src="docs/skiny/rytier.jpg" width="130" alt="Ňufko v skine Rytier"><br><b>Rytier</b><br>🌼 6 500</td>
+<td align="center" width="20%"><img src="docs/skiny/carodej.jpg" width="130" alt="Ňufko v skine Čarodej"><br><b>Čarodej</b><br>🌼 1 100</td>
+<td align="center" width="20%"><img src="docs/skiny/astronaut.jpg" width="130" alt="Ňufko v skine Astronaut"><br><b>Astronaut</b><br>🌼 1 500</td>
+<td align="center" width="20%"><img src="docs/skiny/rytier.jpg" width="130" alt="Ňufko v skine Rytier"><br><b>Rytier</b><br>🌼 2 200</td>
 </tr>
 </table>
 </details>
@@ -165,12 +165,16 @@ Za nazbierané kvety kúpiš v menu aj toto:
 
 | Záložka | Ponuka |
 |---|---|
-| 👘 Nové kostýmy | Pavučiar 🌼 15 000 · Pazúr 🌼 20 000 · Mág 🌼 30 000 (super) |
-| 🐵 Postavy | Lúč, opičí bojovník, 🌼 100 000. Beží po kĺboch ako šimpanz. <br>Bojová panda 🌼 120 000 · Turbo slimák 🌼 150 000. <br>Všetky postavy nosia rovnaké kostýmy. |
-| 🕷️ Naháňači (namiesto husi) | Pavúk 🌼 10 000 → Zajac 🌼 10 000 → Korytnačka 🌼 20 000, odomykajú sa postupne |
-| ⚡ Vylepšenia | Magnet, Bublina, Skóre ×2 a Šarkan vydržia dlhšie (3 úrovne: 🌼 800, 2 500, 6 000) · Štít na štart 🌼 5 000 |
+| 👘 Nové kostýmy | Pavučiar 🌼 5 000 · Pazúr 🌼 6 500 · Mág 🌼 10 000 (super) |
+| 🐵 Postavy | Lúč, opičí bojovník, 🌼 33 000. Beží po kĺboch ako šimpanz. <br>Bojová panda 🌼 40 000 · Turbo slimák 🌼 50 000. <br>Všetky postavy nosia rovnaké kostýmy. |
+| 🕷️ Naháňači (namiesto husi) | Pavúk 🌼 3 300 → Zajac 🌼 3 400 → Korytnačka 🌼 6 700, odomykajú sa postupne |
+| ⚡ Vylepšenia | Magnet, Bublina, Skóre ×2 a Šarkan vydržia dlhšie (3 úrovne: 🌼 270, 850, 2 000) · Štít na štart 🌼 1 700 |
 
 **Rýchlosť rastie stále.** Po približne 2 600 m už pomalšie, ale bez stropu, a medzi prekážkami pritom pribúda miesta.
+
+## 🏆 Online tabuľka
+
+V menu pod tlačidlom **Tabuľka a prihlásenie** sa hráč prihlási cez Google, zvolí si prezývku a uvidí poradie za celú históriu: najlepší beh aj súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Kým server nie je nasadený, tabuľka ukazuje behy v tvojom zariadení.
 
 ## ⚙️ Pod kapotou
 
