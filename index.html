@@ -925,7 +925,7 @@ const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = inn
 let dirty = true;
 addEventListener('resize', size); quality(q); size();
 const look = new T.Vector3(0, 1.9, -4); let yaw = Math.PI, gz = 9, uiKey = '', lastD = 0, zone = '0-0', hudT = 0, squash = 0, wasAir = false, foot = 0, fov = 58;
-cam.position.set(0, 2.3, 5.2);
+cam.position.set(0, 2.3, 5.2); let stand = 0;
 const draw = dt => {
   const run = G.mode === 'run', idle = G.mode === 'menu', dying = G.mode === 'dying' || G.mode === 'over', tall = cam.aspect < 1, fly = run && !!G.pw.kite;
   const adv = Math.max(0, G.dist - lastD) + (idle && !calm ? dt * 1.2 : 0); lastD = G.dist;
@@ -1006,9 +1006,11 @@ const draw = dt => {
   if (aura.visible = !!bonus && bonus.z > -130) { const o = BON[bonus.k][2]; o.position.set(bonus.x, o.position.y, bonus.z); if (turn) o.position.applyMatrix4(legs[bonus.z < turn.z ? 1 - cur : cur].matrix); aura.position.set(o.position.x, 1.35, o.position.z - .3); }
 
   // kamera
-  const cx = G.x * (tall ? .88 : .62), cy = G.y * .75, k = idle ? 4 : 11;
-  cam.position.x = damp(cam.position.x, idle ? 0 : cx, k, dt); cam.position.y = damp(cam.position.y, idle ? 2.1 : 4.7 + cy, idle ? 4 : 6, dt) - squash * dt * (calm ? 0 : 2.5); cam.position.z = damp(cam.position.z, idle ? tall ? 6.8 : 9 : tall ? 8.8 : 7.6, 4, dt);
-  look.x = damp(look.x, idle ? 0 : cx, k, dt); look.y = damp(look.y, idle ? tall ? .7 : .1 : 1.7 + cy, 6, dt); look.z = damp(look.z, idle ? 0 : -7, 4, dt);
+  // Čím vyššie Ňufko stojí alebo letí, tým viac zhora sa kamera pozerá, aby nezakrýval trať. Bežný skok ňou takmer nehýbe.
+  if (!G.air || fly || G.y < stand) stand = G.y;
+  const cx = G.x * (tall ? .88 : .62), cy = stand * 1.35 + (G.y - stand) * .45, ly = stand * .3 + (G.y - stand) * .3, k = idle ? 4 : 11;
+  cam.position.x = damp(cam.position.x, idle ? 0 : cx, k, dt); cam.position.y = damp(cam.position.y, idle ? 2.1 : (tall ? 6.4 : 5.9) + cy, idle ? 4 : 6, dt) - squash * dt * (calm ? 0 : 2.5); cam.position.z = damp(cam.position.z, idle ? tall ? 6.8 : 9 : tall ? 9 : 8, 4, dt);
+  look.x = damp(look.x, idle ? 0 : cx, k, dt); look.y = damp(look.y, idle ? tall ? .7 : .1 : 1 + ly, 6, dt); look.z = damp(look.z, idle ? 0 : -8, 4, dt);
   G.shake = Math.max(0, G.shake - dt); cam.lookAt(look); cam.rotation.z += Math.sin(G.t * 70) * G.shake * .06 - (turn && !calm ? turn.d * Math.sin(tu * Math.PI) * .07 : 0) - (run && !calm ? clamp(off * .012, -.03, .03) : 0);
   const nf = damp(fov, (tall ? 68 : 58) + (calm ? 0 : sp * 9 + (fly ? 6 : 0)), 3, dt); if (Math.abs(nf - cam.fov) > .02) { cam.fov = nf; cam.updateProjectionMatrix(); } fov = nf;
   sky.position.copy(cam.position);
