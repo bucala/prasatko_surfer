@@ -166,7 +166,7 @@ Za nazbierané kvety kúpiš v menu aj toto:
 | Záložka | Ponuka |
 |---|---|
 | 👘 Nové kostýmy | Pavučiar 🌼 15 000 · Pazúr 🌼 20 000 · Mág 🌼 30 000 (super) |
-| 🐵 Postavy | Lúč, opičí bojovník, 🌼 100 000. Beží po kĺboch ako šimpanz a nosí aj kostýmy. |
+| 🐵 Postavy | Lúč, opičí bojovník, 🌼 100 000. Beží po kĺboch ako šimpanz. <br>Bojová panda 🌼 120 000 · Turbo slimák 🌼 150 000. <br>Všetky postavy nosia rovnaké kostýmy. |
 | 🕷️ Naháňači (namiesto husi) | Pavúk 🌼 10 000 → Zajac 🌼 10 000 → Korytnačka 🌼 20 000, odomykajú sa postupne |
 | ⚡ Vylepšenia | Magnet, Bublina, Skóre ×2 a Šarkan vydržia dlhšie (3 úrovne: 🌼 800, 2 500, 6 000) · Štít na štart 🌼 5 000 |
 
