@@ -7,6 +7,8 @@ Prasiatko Ňufko uteká rozkvitnutou krajinou pred nahnevanou husou.
 
 <img src="docs/sakura.jpg" width="820" alt="Ňufko beží po kamennej ceste medzi rozkvitnutými sakurami, v pozadí je zasnežená hora">
 
+### [🎮 Hrať v prehliadači](https://bucala.github.io/prasatko_surfer/)
+
 [▶️ Spustenie](#spustenie) · [🎮 Ovládanie](#ovladanie) · [🗺️ Krajiny](#krajiny) · [🐷 Skiny](#skiny) · [⚙️ Pod kapotou](#pod-kapotou)
 
 </div>
@@ -14,9 +16,13 @@ Prasiatko Ňufko uteká rozkvitnutou krajinou pred nahnevanou husou.
 <a id="spustenie"></a>
 ## ▶️ Spustenie
 
+**Online:** otvor [bucala.github.io/prasatko_surfer](https://bucala.github.io/prasatko_surfer/) v telefóne alebo počítači.
+
+**Offline:**
+
 1. Stiahni [`index.html`](index.html) (na stránke súboru tlačidlo **Download raw file**).
 2. Otvor ho v prehliadači.
-3. Bež! Netreba nič inštalovať a hra funguje aj offline.
+3. Bež! Netreba nič inštalovať.
 
 <a id="ovladanie"></a>
 ## 🎮 Ovládanie
