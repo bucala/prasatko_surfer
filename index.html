@@ -57,6 +57,10 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 #fits .sup{background:linear-gradient(160deg,#ffe58a,#ffb52e)}
 #fits [aria-pressed=true]{background:var(--plum);color:var(--cream)}
 #fits .sup[aria-pressed=true]{box-shadow:0 0 0 3px #ffb52e}
+.panel #info{margin:-4px 0 10px;font-size:14px;line-height:1.25}
+#tabs{display:flex;gap:5px;margin-bottom:10px}
+#tabs button{flex:1;background:none;border-bottom:4px solid var(--pink);border-radius:8px 8px 0 0;padding:2px 0 4px;font-size:15px}
+#tabs [aria-pressed=true]{border-color:var(--red);color:var(--red)}
 .buy{background:#ffcb3d;border-radius:14px;width:100%;margin-bottom:10px;padding:8px}
 .buy:disabled{background:#eadfd6;cursor:default}
 .chip{white-space:nowrap}
@@ -65,6 +69,8 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 @media(max-width:400px){#hud{padding:10px}.chip{font-size:15px;padding:4px 8px}.chip svg{width:19px;height:19px}.top{gap:6px}}
 .big{font-size:56px;font-weight:800;line-height:1;color:var(--red)}
 #over,#pause{justify-content:center;background:#4a173680}
+@media(max-height:780px){.ov .hint{display:none}}
+@media(max-height:520px) and (min-aspect-ratio:6/5){#menu{align-items:flex-end;justify-content:center}#menu h1{position:absolute;left:0;width:46%;top:58px}#menu .panel{width:min(420px,52%);margin-top:54px}}
 @media(max-height:520px){h1{margin-top:0;font-size:32px}.panel{padding:12px}.hint{display:none}}
 </style>
 </head>
@@ -85,13 +91,15 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 <div class="ov" id="menu" style="pointer-events:none">
   <h1>Ňufko:<br>Sakura beh</h1>
   <div class="panel" style="pointer-events:auto">
+    <div id="tabs" role="group" aria-label="Obchod"><button data-t="skin">Skiny</button><button data-t="hero">Postavy</button><button data-t="foe">Naháňači</button><button data-t="up">Vylepšenia</button></div>
     <div class="row"><button class="nav" id="prev" aria-label="Predošlý skin"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3 3 11l8 8"/></svg></button><div id="fits" role="group" aria-label="Skiny"></div><button class="nav" id="next" aria-label="Ďalší skin"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 8 8-8 8"/></svg></button></div>
+    <p id="info" hidden></p>
     <button class="buy" id="buy" hidden></button>
     <button class="go" id="play">Hrať</button>
     <p class="hint" style="margin:14px 0 0;font-size:15px">Šípky alebo potiahnutie prstom: do strán meníš pruh, hore skáčeš, dole sa kĺžeš.</p>
   </div>
 </div>
-<div class="ov" id="pause" hidden><div class="panel"><h2>Pauza</h2><p>Hus zatiaľ počká.</p><button class="go" id="resume">Pokračovať</button><button class="alt" id="quit">Do menu</button></div></div>
+<div class="ov" id="pause" hidden><div class="panel"><h2>Pauza</h2><p id="pmsg">Hus zatiaľ počká.</p><button class="go" id="resume">Pokračovať</button><button class="alt" id="quit">Do menu</button></div></div>
 <div class="ov" id="over" hidden><div class="panel"><h2 id="why"></h2><div class="big" id="fs"></div><p id="fd"></p><button class="go" id="again">Skúsiť znova</button><button class="alt" id="home">Do menu</button></div></div>
 <script>
 /* three.js r160
@@ -136,7 +144,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LANE = 2.4, TOP = 2.6, JUMP = 13, GRAV = 36, SEG = 30, NSEG = 7;
 
 // ---------- uloženie ----------
-const store = { coins: 0, best: 0, own: [0], fit: 0, mute: false };
+const store = { coins: 0, best: 0, own: [0], fit: 0, mute: false, heroes: [0], hero: 0, foes: [0], foe: 0, up: {} };
 try { Object.assign(store, JSON.parse(localStorage.getItem('nufko') || '{}')); } catch {}
 const save = () => { try { localStorage.setItem('nufko', JSON.stringify(store)); } catch {} };
 
@@ -501,7 +509,10 @@ const FITS = [
   { n: 'Rytier', cost: 6500, robe: '#3b4a6b', trim: '#cfd8e6', scarf: '#d8392b', hat: 'knight', trail: ['#cfd8e6', '#ff6a5c'] },
   { n: 'Drak', cost: 12000, sup: 1, robe: '#b3161c', trim: '#ffb52e', scarf: '#ff7a1f', skin: '#ffb0a0', glow: '#5a0c00', aura: '#ff6a1f', hat: 'dragon', trail: ['#ff3b1f', '#ff8a1f', '#ffd84a'] },
   { n: 'Galaxia', cost: 25000, sup: 1, robe: '#2a1670', trim: '#5ff0ff', scarf: '#ff5fd2', skin: '#9a86ff', glow: '#1c0a52', aura: '#7a5cff', star: 1, hat: 'galaxy', trail: ['#5ff0ff', '#ff5fd2', '#fff'] },
-  { n: 'Dúhový kráľ', cost: 50000, sup: 1, robe: '#ff4f7a', trim: '#fff3c0', scarf: '#ffffff', glow: '#2a1000', aura: '#ffe08a', star: .5, hue: 1, hat: 'king', trail: ['#ff4f5e', '#ffa62e', '#ffe84a', '#4fdc7a', '#4fb8ff', '#b06cff'] }
+  { n: 'Dúhový kráľ', cost: 50000, sup: 1, robe: '#ff4f7a', trim: '#fff3c0', scarf: '#ffffff', glow: '#2a1000', aura: '#ffe08a', star: .5, hue: 1, hat: 'king', trail: ['#ff4f5e', '#ffa62e', '#ffe84a', '#4fdc7a', '#4fb8ff', '#b06cff'] },
+  { n: 'Pavučiar', cost: 15000, robe: '#0f6f78', trim: '#ff8a1f', scarf: '#14333d', hat: 'web', trail: ['#fff', '#8ff0e6'] },
+  { n: 'Pazúr', cost: 20000, robe: '#6b4a2b', trim: '#e0a526', scarf: '#2d2a26', hat: 'claw', trail: ['#cfd8e6', '#e0a526'] },
+  { n: 'Mág', cost: 30000, sup: 1, robe: '#1f2f6e', trim: '#d9b44a', scarf: '#14866b', aura: '#39d6a5', hat: 'mage', trail: ['#39d6a5', '#ffd166', '#fff'] }
 ];
 if (!FITS[store.fit] || !store.own.includes(store.fit)) store.fit = 0;
 const vcol = { vertexColors: true };
@@ -521,7 +532,7 @@ const sculpt = (g, fn) => {
 const lathe = (pts, folds = 0) => sculpt(new T.LatheGeometry(new T.SplineCurve(pts.map(q => new T.Vector2(...q))).getPoints(18), 40), (v, c) => { const k = clamp((pts[0][1] + .42 - v.y) / .42, 0, 1) * folds, t = Math.atan2(v.z, v.x), w = Math.sin(t * 9); v.x *= 1 + w * k * .05; v.z *= 1 + w * k * .05; c.multiplyScalar(1 - k * .16 * (.5 - w * .5)); });
 const SKIN = '#ffb9a3', SKIN2 = '#f58f80', DARK = '#8a4a3c', INK = '#2a1420';
 const bump = (d, r) => Math.exp(-d * d / (r * r));
-const hero = new T.Group(), body = new T.Group(), head = new T.Group(), limbs = [], ears = [], scarf = [], lids = new T.Group(), tail = new T.Group(), hats = {}, extras = {}, dWings = [], cape = [], orbit = new T.Group(), bow = new T.Group();
+const hero = new T.Group(), body = new T.Group(), head = new T.Group(), limbs = [], ears = [], scarf = [], lids = new T.Group(), tail = new T.Group(), hats = {}, extras = {}, dWings = [], mageCape = [], gear = { claw: [], mage: [] }, cape = [], orbit = new T.Group(), bow = new T.Group();
 {
   const blush = new T.Color('#ff8580'), pale = new T.Color('#ffd9c9'), spot = new T.Color('#a9604c');
   // hlava z jedného kusu: líca, čelo, rypák, podbradok a škvrna s mäkkým okrajom
@@ -586,18 +597,157 @@ const hero = new T.Group(), body = new T.Group(), head = new T.Group(), limbs = 
   extras.galaxy = orbit; for (let i = 0; i < 6; i++) { const m = mesh(merge(star(['#fff', '#5ff0ff', '#ff5fd2'][i % 3], 0, 0, 0, i % 2 ? .13 : .2)), GLOW, false); m.position.set(Math.cos(i * 1.047) * 1.02, Math.sin(i * 2.1) * .28, Math.sin(i * 1.047) * 1.02); orbit.add(m); } orbit.position.y = 1;
   extras.king = new T.Group(); let cp = extras.king; for (let i = 0; i < 6; i++) { const g = new T.Group(); g.position.set(0, i ? 0 : 1.3, i ? .21 : .3); g.add(sub(plain(box.clone()), robeM, 0, 0, .105, [.62 + i * .085, .035, .23]), make(...[-1, 1].map(s => p(box, '#fff6ea', s * (.31 + i * .0425), .005, .105, .09, .06, .23)), ...(i === 5 ? [p(box, '#fff6ea', 0, .005, .23, 1.1, .065, .09)] : []))); cp.add(g); cp = g; cape.push(g); }
   extras.astro = make(p(box, '#cfd8e6', 0, .98, .62, .62, .62, .24), p(cyl, '#ff7a2f', -.17, .62, .66, .1, .16, .1), p(cyl, '#ff7a2f', .17, .62, .66, .1, .16, .1), p(box, '#3c6df0', 0, 1.1, .745, .36, .12, .02), p(ball, '#4fdc7a', -.1, .92, .74, .04), p(ball, '#ff5f4a', .1, .92, .74, .04));
+  // pavučiar: maska s veľkými okuliarmi a anténkami
+  const ln = (c, x, y, z, l, rz, ry = 0, rx = 0) => p(box, c, x, y, z, .016, l, .016, rx, ry, rz);
+  H('web', p(dome, '#0f6f78', 0, .52, .03, .6, .46, .56), ...[-1.1, -.55, 0, .55, 1.1].map(a => p(tor(.585, .008), '#dff', 0, .53, .03, 1, .9, 1, 0, a)), p(tor(.45, .008), '#dff', 0, .84, .03, 1, .96, 1, 1.57),
+    ...[-1, 1].flatMap(s => [p(fine, '#ff8a1f', s * .23, .5, -.47, .19, .15, .07, 0, s * -.3, s * .35), p(fine, '#eaffff', s * .235, .5, -.525, .14, .105, .045, 0, s * -.3, s * .35), p(cy6, '#14333d', s * .2, 1.06, 0, .018, .24, .018, 0, 0, s * -.35), p(ball, '#ff8a1f', s * .245, 1.19, 0, .05)]));
+  // pazúr: kožená prilbica so strapcami a okuliare
+  H('claw', p(dome, '#6b4a2b', 0, .56, .05, .6, .45, .56), p(tor(.585, .04), '#2d2a26', 0, .62, .04, 1, .95, 1, 1.57),
+    ...[-1, 1].flatMap(s => [p(cone, '#3a2c20', s * .47, .98, .08, .13, .42, .1, 0, 0, s * -.7), p(cone, '#3a2c20', s * .58, .72, .12, .11, .34, .09, 0, 0, s * -1.25), p(tor(.13, .035), '#e0a526', s * .2, .74, -.46, 1, 1, 1, -.35), p(fine, '#9fe3ff', s * .2, .74, -.455, .11, .11, .035, -.35)]));
+  // mág: čelenka s kameňom, briadka, amulet, smaragdový plášť a žiarivé kruhy
+  H('mage', p(tor(.555, .03), '#d9b44a', 0, .66, .03, 1, .95, 1, 1.45), p(ball, '#39ffc0', 0, .73, -.52, .06), p(cone, '#3a2c3c', 0, -.02, -.47, .075, .2, .05, 3.14), ...[-1, 1].map(s => p(box, '#e9e4f2', s * .5, .6, -.12, .04, .12, .2)));
+  extras.mage = make(p(tor(.12, .028), '#d9b44a', 0, 1.02, -.5), p(fine, '#39ffc0', 0, 1.02, -.5, .075, .075, .04));
+  const capeM = mat(T.MeshLambertMaterial, { color: '#14866b' }, { rim: 1 }); let mp = extras.mage;
+  for (let i = 0; i < 5; i++) { const g = new T.Group(); g.position.set(0, i ? 0 : 1.3, i ? .2 : .32); g.add(sub(plain(box.clone()), capeM, 0, 0, .1, [.6 + i * .08, .035, .22])); mp.add(g); mp = g; mageCape.push(g); }
+  for (const s of [-1, 1]) extras.mage.add(sub(plain(new T.ConeGeometry(.17, .42, 4)), capeM, s * .34, 1.42, .2, [1, 1, .35], [0, 0, s * -.45]));
   for (const k in extras) body.add(extras[k]);
+  // doplnky na labkách (idú s pohybom rúk)
+  for (const [j, s] of [[2, -1], [3, 1]]) {
+    const c = make(...[-.07, 0, .07].map(x => p(cone, '#e6edf7', x, -.68, -.05, .022, .3, .022, 3.14))), o = make(p(tor(.21, .016), '#ffb52e', 0, -.45, 0, 1, 1, 1, 1.57), p(tor(.15, .012), '#39ffc0', 0, -.45, 0, 1, 1, 1, 1.57), ...[0, 1, 2, 3].map(i => p(box, '#ffd166', 0, -.45, 0, .012, .012, .36, 0, i * .785)));
+    gear.claw.push(c); gear.mage.push(o); limbs[j].add(c, o);
+  }
 }
 const halo2 = mesh(new T.PlaneGeometry(4.6, 4.6), mat(T.MeshBasicMaterial, { map: HALO.map, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending, fog: false }), false); halo2.renderOrder = 7; hero.add(halo2); halo2.position.set(0, 1.1, 0);
-let look1 = FITS[0], worn = 0;
+let look1 = FITS[0], worn = 0, ready = false;
 const wear = i => {
   const f = look1 = FITS[worn = i]; robeM.color.set(f.robe); trimM.color.set(f.trim); scarfM.color.set(f.scarf); robeM.emissive.set(f.glow || '#000'); uStar.value = f.star || 0;
   for (const m of [skinM, earM, skinTail]) m.color.set(f.skin || '#fff'); if (f.n !== 'Galaxia') skinTail.color.set(SKIN2);
   for (const k in hats) hats[k].visible = k === f.hat; for (const k in extras) extras[k].visible = k === f.hat;
   halo2.visible = !!f.sup; if (f.sup) halo2.material.color.set(f.aura);
-  tail.visible = bow.visible = f.hat !== 'king'; scarf[0].visible = f.hat !== 'king' && f.hat !== 'astro';
+  for (const k in gear) gear[k].forEach(o => o.visible = k === f.hat);
+  if (ready) panda.userData.band.visible = !hats[f.hat];
+  tail.visible = bow.visible = f.hat !== 'king' && f.hat !== 'mage'; scarf[0].visible = f.hat !== 'king' && f.hat !== 'astro' && f.hat !== 'mage';
 };
-wear(store.fit);
+// ---------- Lúč, opičí bojovník ----------
+// Vlastné telo; hlavové doplnky a farby kostýmu preberá od Ňufka
+const ape = new T.Group(), aBody = new T.Group(), aHead = new T.Group(), aArms = [], aLegs = [], aTail = [];
+{
+  const FUR = '#6b432b', FUR2 = '#8a5a39', FACE = '#f0c39a';
+  aHead.position.y = 1.32;
+  aHead.add(make(F(p(fine, FUR, 0, .35, .02, .55, .5, .5), FUR2), p(fine, FACE, 0, .3, -.27, .42, .38, .27), p(fine, FACE, 0, .14, -.46, .26, .18, .17), p(box, '#4a2a18', 0, .56, -.47, .56, .08, .08),
+    ...[-1, 1].flatMap(s => [p(fine, FUR, s * .57, .36, .03, .19, .21, .09), p(fine, FACE, s * .575, .36, -.04, .12, .14, .05), p(fine, '#fff', s * .16, .43, -.5, .1, .1, .05), p(ball, INK, s * .155, .425, -.555, .045), p(ball, '#fff', s * .17, .45, -.595, .014), p(ball, '#5a2f22', s * .05, .19, -.625, .022)]),
+    p(box, '#5a2f22', 0, .07, -.61, .2, .025, .02), ...[-.16, 0, .16].map((x, i) => p(cone, FUR, x, .88 - Math.abs(x) * .3, .06, .09, .3 - (i % 2 ? 0 : .06), .08, .25, 0, -x * 2.2))));
+  aBody.add(aHead);
+  aBody.add(make(F(p(fine, FUR, 0, .9, .04, .47, .52, .38), FUR2), p(fine, FACE, 0, .86, -.2, .29, .36, .2)));
+  aBody.add(sub(lathe([[.44, .66], [.5, .8], [.5, 1], [.4, 1.18], [.22, 1.27]]), robeM, 0, 0, .03, [1.06, 1, .92]), sub(plain(new T.TorusGeometry(.45, .075, 8, 26)), scarfM, 0, .68, .02, [1.05, .9, 1], [1.57, 0, 0]), sub(plain(new T.TorusGeometry(.47, .045, 8, 26)), trimM, 0, .99, .03, [1.05, .9, 1], [1.57, 0, 0]));
+  for (const s of [-1, 1]) {
+    const a = new T.Group(); a.position.set(s * .5, 1.12, 0);
+    a.add(make(p(fine, FUR, 0, 0, 0, .17), p(cyl, FUR, s * .03, -.27, 0, .12, .5, .12, 0, 0, s * .1), p(cyl, FUR2, s * .05, -.7, -.02, .11, .48, .11), p(fine, FACE, s * .05, -.98, -.06, .15, .12, .17)), sub(plain(new T.CylinderGeometry(.14, .13, .18, 16)), trimM, s * .05, -.8, -.02));
+    aBody.add(a); aArms.push(a);
+    const l = new T.Group(); l.position.set(s * .23, .56, .06);
+    l.add(make(p(fine, FUR, 0, -.08, 0, .17, .2, .18), p(cyl, FUR2, 0, -.27, 0, .11, .34, .11), p(fine, FACE, 0, -.47, -.1, .14, .08, .24))); aBody.add(l); aLegs.push(l);
+  }
+  let at = aBody; for (let i = 0; i < 9; i++) { const g = new T.Group(); g.position.set(0, i ? 0 : .66, i ? .15 : .34); g.add(make(p(fine, i < 8 ? FUR : FUR2, 0, 0, .08, .075 - i * .003, .075 - i * .003, .13))); at.add(g); at = g; aTail.push(g); }
+}
+hero.add(ape);
+ape.add(aBody);
+// ---------- bojová panda ----------
+const panda = new T.Group(), pBody = new T.Group(), pHead = new T.Group(), pArms = [], pLegs = [];
+{
+  const W = '#fbf7f0', K = '#2b2430';
+  pHead.position.y = 1.34;
+  pHead.add(make(p(fine, W, 0, .33, .01, .6, .52, .52), p(fine, W, 0, .16, -.44, .27, .19, .17), p(ball, K, 0, .24, -.62, .085, .06, .05), p(box, K, 0, .07, -.59, .17, .028, .02),
+    ...[-1, 1].flatMap(s => [p(fine, K, s * .46, .8, .08, .18, .18, .1), p(fine, K, s * .22, .4, -.44, .17, .21, .09, 0, s * -.3, s * .5), p(fine, '#fff', s * .2, .43, -.53, .075, .075, .035), p(ball, INK, s * .19, .42, -.565, .042), p(ball, '#fff', s * .2, .45, -.6, .014), p(box, K, s * .2, .59, -.48, .2, .045, .05, 0, 0, s * .4)])));
+  pBody.add(pHead);
+  pBody.add(make(p(fine, W, 0, .86, .02, .53, .55, .45), p(fine, K, 0, 1.1, .03, .55, .27, .46), p(fine, W, 0, .66, .48, .14, .14, .14)));
+  pBody.add(sub(lathe([[.53, .68], [.585, .84], [.575, 1.02], [.45, 1.19], [.25, 1.29]]), robeM, 0, 0, .02, [1.02, 1, .9]), sub(plain(new T.TorusGeometry(.53, .035, 8, 28)), trimM, 0, 1.06, .02, [1.01, .88, 1], [1.57, 0, 0]));
+  pBody.add(sub(plain(new T.TorusGeometry(.5, .085, 8, 28)), robeM, 0, .68, .02, [1.03, .9, 1], [1.57, 0, 0]), sub(plain(box.clone()), robeM, -.16, .43, -.47, [.14, .4, .05], [0, 0, -.18]), sub(plain(fine.clone()), trimM, 0, .68, -.47, [.12, .09, .07]));
+  for (const s of [-1, 1]) {
+    const a = new T.Group(); a.position.set(s * .52, 1.12, 0);
+    a.add(make(p(fine, K, s * .04, -.18, 0, .18, .28, .19), p(fine, K, s * .08, -.52, -.04, .17, .2, .18)), sub(plain(new T.CylinderGeometry(.17, .15, .2, 16)), scarfM, s * .07, -.4, -.02));
+    pBody.add(a); pArms.push(a);
+    const l = new T.Group(); l.position.set(s * .27, .52, .02);
+    l.add(make(p(fine, K, 0, -.14, 0, .2, .26, .21), p(fine, K, 0, -.42, -.08, .19, .11, .28), p(ball, '#8d8494', 0, -.42, -.34, .08, .06, .03))); pBody.add(l); pLegs.push(l);
+  }
+  // bojová čelenka s viažucimi stuhami
+  const band = new T.Group(); band.add(sub(plain(new T.TorusGeometry(.57, .05, 8, 32)), scarfM, 0, .6, .02, [1.02, .9, 1], [1.5, 0, 0]), ...[-1, 1].map(s => sub(plain(box.clone()), scarfM, s * .11, .5, .66, [.1, .46, .03], [-.6, 0, s * .35])));
+  pHead.add(band); panda.userData.band = band;
+}
+panda.add(pBody); hero.add(panda);
+
+// ---------- turbo slimák ----------
+const snail = new T.Group(), nBody = new T.Group(), nHead = new T.Group(), nMount = new T.Group(), nArms = [], nStalks = [], nFire = [];
+{
+  const G1 = '#9be36a', G2 = '#5fb84a';
+  nBody.add(make(p(fine, G1, 0, .2, .12, .37, .2, .92), p(fine, G2, 0, .12, .14, .4, .12, .96), p(cone, G1, 0, .19, 1.14, .15, .46, .1, 1.57), p(cyl, G1, 0, .65, -.36, .23, .82, .23, -.12)));
+  nHead.position.set(0, 1.02, -.42);
+  nHead.add(make(p(fine, G1, 0, .3, 0, .43, .4, .39), ...[-1, 1].flatMap(s => [p(fine, '#fff', s * .17, .4, -.33, .14, .16, .08), p(ball, INK, s * .16, .39, -.41, .07), p(ball, '#fff', s * .185, .43, -.47, .022), p(box, '#2f6b2a', s * .17, .6, -.35, .23, .045, .05, 0, 0, s * .35), p(ball, '#ff9dae', s * .29, .2, -.29, .08, .05, .03)]), p(box, '#2f4a20', 0, .14, -.385, .22, .03, .03)));
+  for (const s of [-1, 1]) { const e = new T.Group(); e.position.set(s * .3, .56, .02); e.add(make(p(cy6, G2, s * .13, .16, 0, .035, .42, .035, 0, 0, s * -.7), p(fine, '#ffd84a', s * .27, .31, 0, .095, .095, .095))); nHead.add(e); nStalks.push(e); }
+  nBody.add(nHead, sub(lathe([[.31, .5], [.32, .68], [.27, .86], [.22, .94]]), robeM, 0, 0, -.38), sub(plain(new T.TorusGeometry(.3, .06, 8, 26)), scarfM, 0, .92, -.4, null, [1.5, 0, 0]));
+  // ulita s pretekárskou špirálou a dve turbíny
+  const shell = new T.Group(); shell.position.set(0, .8, .5);
+  shell.add(sub(plain(fine.clone()), robeM, 0, 0, 0, [.36, .62, .62]));
+  for (const s of [-1, 1]) shell.add(...[[.44, .055], [.27, .05], [.11, .045]].map(([R2, t], i) => sub(plain(new T.TorusGeometry(R2, t, 8, 28)), i % 2 ? scarfM : trimM, s * (.26 + i * .045), 0, 0, null, [0, 1.57, 0])));
+  shell.add(sub(plain(new T.TorusGeometry(.6, .05, 8, 36)), trimM, 0, 0, 0, null, [0, 1.57, 0]));
+  nBody.add(shell);
+  for (const s of [-1, 1]) {
+    nBody.add(make(p(cyl, '#cfd8e6', s * .43, .56, .66, .14, .56, .14, 1.57), p(cyl, '#3d2230', s * .43, .56, .95, .11, .03, .11, 1.57), p(cyl, '#ff5f4a', s * .43, .56, .4, .15, .08, .15, 1.57), p(box, '#cfd8e6', s * .33, .58, .62, .12, .07, .22)));
+    const f = new T.Group(); f.position.set(s * .43, .56, .98); const fm = make(p(cone, '#ff8a1f', 0, 0, .28, .11, .56, .11, 1.57), p(cone, '#ffe84a', 0, 0, .18, .065, .34, .065, 1.57)); fm.material = GLOW; f.add(fm); nBody.add(f); nFire.push(f);
+    const a = new T.Group(); a.position.set(s * .25, .84, -.42);
+    a.add(make(p(cy6, G2, s * .16, -.14, 0, .065, .42, .065, 0, 0, s * .85), p(fine, G1, s * .32, -.28, -.02, .11, .11, .12))); nBody.add(a); nArms.push(a);
+  }
+  nMount.position.set(0, .18, .5); nBody.add(nMount);
+}
+snail.add(nBody); hero.add(snail);
+
+// kde má ktorá postava hlavu, chrbát a ruky (kostýmy sa na ne presúvajú)
+const RIGS = [
+  { root: body, head, back: body, arms: [limbs[2], limbs[3]], gx: 0, gy: 0 },
+  { root: ape, head: aHead, back: aBody, arms: aArms, gx: 0, gy: -.5, anim: (...a) => apeAnim(...a) },
+  { root: panda, head: pHead, back: pBody, arms: pArms, gx: .08, gy: -.08, anim: (...a) => pandaAnim(...a) },
+  { root: snail, head: nHead, back: nMount, arms: nArms, gx: .32, gy: .17, anim: (...a) => snailAnim(...a) }
+];
+let heroK = 0;
+ready = true;
+const setHero = k => {
+  heroK = k; const rig = RIGS[k]; RIGS.forEach((o, i) => o.root.visible = i === k);
+  for (const o of Object.values(hats)) rig.head.add(o);
+  for (const o of Object.values(extras)) rig.back.add(o);
+  for (const g of Object.values(gear)) g.forEach((o, i) => { rig.arms[i].add(o); o.position.x = (i ? 1 : -1) * rig.gx; o.position.y = rig.gy; });
+  panda.userData.band.visible = !hats[look1.hat];
+};
+// panda uteká ako bojovník: trup dopredu, ruky natiahnuté dozadu; v menu robí bojový postoj
+const pandaAnim = (dt, run, idle, fly, sl, dying, ph) => {
+  const air = run && G.air, s = Math.sin(ph);
+  pBody.rotation.x = damp(pBody.rotation.x, dying ? 1.35 : sl ? 1.25 : fly ? -.6 : run ? -.38 : 0, 18, dt);
+  pBody.position.y = damp(pBody.position.y, sl ? .12 : dying ? .3 : run && !air ? Math.abs(s) * .13 : idle ? Math.sin(G.t * 2.4) * .025 : 0, 24, dt);
+  pHead.rotation.set(run && !fly && !dying ? .28 : 0, idle ? Math.sin(G.t * .9) * .2 : 0, 0);
+  pArms.forEach((a, i) => { const d = i ? 1 : -1; a.rotation.x = fly ? 0 : air ? (i ? 2.2 : -.6) : run ? -1.15 + s * d * .12 : idle ? 1.35 + Math.sin(G.t * 3 + i * 2) * .18 : 0; a.rotation.z = fly ? d * 2.7 : d * (air ? .8 : run ? .35 : .55); });
+  pLegs.forEach((l, i) => { const d = i ? 1 : -1; l.rotation.x = run ? air ? d * .9 : d * s * 1.2 : 0; l.rotation.z = idle ? d * .16 : 0; });
+};
+// slimák kĺže a naťahuje sa, turbíny chrlia plameň
+const snailAnim = (dt, run, idle, fly, sl, dying, ph, sp) => {
+  const w = Math.sin(ph * 1.3);
+  nBody.rotation.x = damp(nBody.rotation.x, dying ? .9 : fly ? -.35 : run && G.air ? .22 : 0, 18, dt);
+  nBody.position.y = damp(nBody.position.y, idle ? Math.sin(G.t * 2.4) * .02 : dying ? .2 : 0, 24, dt);
+  nBody.scale.set(1, damp(nBody.scale.y, sl ? .5 : run ? 1 - w * .035 : 1, 18, dt), run ? 1 + w * .06 : 1);
+  nHead.rotation.set(sl ? -.35 : 0, idle ? Math.sin(G.t * .9) * .3 : 0, 0);
+  nStalks.forEach((e, i) => { e.rotation.x = run ? .5 + sp * .3 + Math.sin(ph * 2 + i) * .1 : Math.sin(G.t * 2 + i) * .12; });
+  nArms.forEach((a, i) => { const d = i ? 1 : -1; a.rotation.x = fly ? 0 : run ? -.9 : 0; a.rotation.z = fly ? d * 2.4 : idle && i ? 1.7 + Math.sin(G.t * 7) * .3 : run && G.air ? d * 1 : 0; });
+  nFire.forEach((f, i) => { f.visible = run || idle; f.scale.setScalar((run ? .9 + sp * .7 : .35) * (1 + Math.sin(G.t * 40 + i * 2) * .2)); });
+};
+// Šimpanzí cval po kĺboch: ruky a nohy sa striedajú v pároch, trup sa hojdá
+const apeAnim = (dt, run, idle, fly, sl, dying, ph, sp) => {
+  const g = ph * .9, air = run && G.air, s = Math.sin(g), c = Math.cos(g);
+  const pitch = dying ? 1.35 : sl ? 1.25 : fly ? -.6 : run ? -.8 + s * .2 - sp * .08 : -.12;
+  aBody.rotation.x = damp(aBody.rotation.x, pitch, 18, dt);
+  aBody.position.y = damp(aBody.position.y, sl ? .1 : dying ? .3 : run && !air ? Math.abs(c) * .2 - .03 : idle ? .02 + Math.sin(G.t * 2.4) * .03 : 0, 24, dt);
+  aHead.rotation.set(run && !fly && !dying ? .65 - s * .15 : .05, idle ? Math.sin(G.t * .9) * .3 : 0, 0);
+  aArms.forEach((a, i) => { const d = i ? 1 : -1; a.rotation.x = fly ? 0 : air ? 2.1 : run ? .75 + Math.sin(g + i * .5) * .95 : 0; a.rotation.z = fly ? d * 2.75 : idle && i ? 2.4 + Math.sin(G.t * 7) * .35 : d * (air ? .5 : .16); });
+  aLegs.forEach((l, i) => { l.rotation.x = run ? air ? -.6 : .55 - Math.sin(g + i * .5) * .85 : 0; });
+  aTail.forEach((t, i) => { t.rotation.x = -(i ? .2 : .1) - (i > 5 ? .22 : 0) + (run ? Math.sin(G.t * 9 - i * .7) * .07 : 0); t.rotation.y = Math.sin(G.t * (run ? 7 : 2.2) - i * .6) * (run ? .1 : .14); });
+};
+wear(store.fit); setHero(store.hero);
 hero.add(body); scene.add(hero);
 const bubble = new T.Mesh(fine, bubM); bubble.scale.setScalar(1.3); bubble.position.y = 1; bubble.renderOrder = 10; hero.add(bubble);
 const kite = make(p(box, VERM, 0, 0, 0, 1.6, .06, 1.6, 0, .785), p(box, '#fff6ea', 0, .02, 0, 1.6, .06, .2, 0, .785), p(box, '#fff6ea', 0, .02, 0, .2, .06, 1.6, 0, .785), p(cyl, '#f7c548', 0, .04, 0, .34, .06, .34), ...[0, 1, 2, 3].map(i => p(box, i % 2 ? '#fff6ea' : '#f7c548', Math.sin(i * 1.5) * .12, -.05 * i, 1.35 + i * .42, .3, .04, .3, 0, .785)), p(cy6, PLUM, -.3, -.5, 0, .025, 1, .025, 0, 0, -.25), p(cy6, PLUM, .3, -.5, 0, .025, 1, .025, 0, 0, .25));
@@ -618,6 +768,42 @@ const goose = new T.Group(), wings = [], gLegs = [], gHead = new T.Group(), beak
   }
 }
 scene.add(goose);
+
+// ---------- ďalší prenasledovatelia: pavúk, zajac, korytnačka ----------
+const eyes = (x, y, z, r) => [-1, 1].flatMap(s => [p(fine, '#fff', s * x, y, z, r, r * 1.1, r * .7), p(ball, INK, s * x, y, z - r * .62, r * .5), p(box, INK, s * x, y + r * 1.15, z - r * .3, r * 2.1, r * .35, r * .5, 0, 0, s * .45)]);
+const spider = new T.Group(), sLegs = [], rabbit = new T.Group(), rEars = [], rFeet = [], turtle = new T.Group(), tLegs = [], tHead = new T.Group();
+{
+  const B = '#3a2350', B2 = '#6a3f8c';
+  spider.add(make(F(p(fine, B, 0, .78, .35, .55, .5, .6), B2), p(fine, B2, 0, .72, -.25, .36, .32, .36), p(fine, '#ff5f7e', 0, 1.24, .38, .17, .06, .2), ...eyes(.15, .86, -.56, .13), ...[-1, 1].flatMap(s => [p(ball, '#ff5f4a', s * .3, .92, -.45, .06), p(cone, '#fff6ea', s * .11, .55, -.55, .05, .18, .05, 3.14)])));
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const l = new T.Group(); l.position.set(s * .26, .72, -.35 + i * .2); l.rotation.y = s * (.55 - i * .37);
+    l.add(make(p(cy6, B, s * .27, .17, 0, .05, .66, .05, 0, 0, s * -1), p(ball, B2, s * .54, .35, 0, .07), p(cy6, B, s * .75, -.04, 0, .042, .9, .042, 0, 0, s * .5), p(ball, B2, s * .96, -.44, 0, .06))); spider.add(l); sLegs.push(l); }
+  const W = '#f4efe9', P = '#ffa9bc';
+  rabbit.add(make(F(p(fine, W, 0, .72, .05, .46, .48, .55), '#fff'), p(fine, W, 0, 1.38, -.3, .34, .32, .32), p(fine, '#fff', 0, 1.27, -.56, .2, .13, .12), p(ball, P, 0, 1.33, -.68, .06), p(box, '#fff', 0, 1.14, -.61, .12, .1, .04), p(fine, '#fff', 0, .75, .62, .2, .2, .2), p(cyl, '#2fa58c', 0, 1.1, -.2, .3, .1, .3, -.3), ...eyes(.14, 1.47, -.55, .1)));
+  for (const s of [-1, 1]) { const e = new T.Group(); e.position.set(s * .15, 1.6, -.22); e.add(make(p(fine, W, 0, .38, 0, .11, .45, .07), p(fine, P, 0, .38, -.05, .065, .34, .035))); rabbit.add(e); rEars.push(e);
+    const f = new T.Group(); f.position.set(s * .3, .42, .1); f.add(make(p(fine, W, 0, -.1, .05, .2, .27, .24), p(fine, '#fff', 0, -.34, -.18, .15, .09, .34))); rabbit.add(f); rFeet.push(f); rabbit.add(make(p(fine, W, s * .32, .72, -.42, .11, .2, .13, .5))); }
+  const G1 = '#6cbf5f', G2 = '#2f7a4a';
+  turtle.add(make(p(fine, G2, 0, .72, .1, .66, .48, .74), p(cyl, '#e8c56a', 0, .56, .1, .7, .14, .78), ...[[0, 1.17, .1], [-.34, 1.04, -.15], [.34, 1.04, -.15], [-.34, 1.04, .38], [.34, 1.04, .38]].map(([x, y, z]) => p(fine, '#b9832f', x, y, z, .19, .07, .21, 0, 0, -x * .7)), p(cone, G1, 0, .55, .94, .1, .3, .1, 1.57)));
+  tHead.position.set(0, .9, -.68);
+  tHead.add(make(p(fine, G1, 0, .08, -.14, .27, .25, .3), p(cyl, G1, 0, -.02, .08, .15, .34, .15, 1.2), p(box, VERM, 0, .24, -.14, .52, .09, .5), p(box, VERM, .1, .2, .14, .07, .05, .3, .4, .4), ...eyes(.11, .11, -.38, .085), p(box, INK, 0, -.05, -.41, .16, .025, .03))); turtle.add(tHead);
+  for (const s of [-1, 1]) for (const z of [-.3, .5]) { const l = new T.Group(); l.position.set(s * .5, .52, z); l.add(make(p(fine, G1, s * .06, -.2, 0, .17, .3, .19), p(fine, '#fff1c8', s * .06, -.45, -.15, .13, .05, .08))); turtle.add(l); tLegs.push(l); }
+}
+spider.scale.setScalar(.72); turtle.scale.setScalar(.85); rabbit.scale.setScalar(.9);
+for (const m of [spider, rabbit, turtle]) { m.visible = false; scene.add(m); }
+// text hlášok, model a jeho pohyb
+const FOES = [
+  { n: 'Hus', cost: 0, c: '#fff', d: '#ff8a1f', m: goose, start: 'Utekaj, hus je za tebou!', warn: 'Pozor, hus!', die: 'Hus ťa dobehla', wait: 'Hus zatiaľ počká.', anim: t => {
+    goose.position.y = Math.abs(Math.sin(t * 11)) * .22; goose.rotation.z = Math.sin(t * 11) * .12; beak.rotation.x = -Math.max(0, Math.sin(t * 9)) * .5; gHead.rotation.x = Math.sin(t * 11) * .15;
+    wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * (.3 + Math.sin(t * 22) * .6)); gLegs.forEach((l, i) => l.rotation.x = Math.sin(t * 11 + i * Math.PI) * .9); } },
+  { n: 'Pavúk', cost: 10000, c: '#6a3f8c', d: '#3a2350', m: spider, start: 'Utekaj, pavúk je za tebou!', warn: 'Pozor, pavúk!', die: 'Pavúk ťa dobehol', wait: 'Pavúk zatiaľ počká.', anim: t => {
+    spider.position.y = Math.abs(Math.sin(t * 14)) * .08; sLegs.forEach((l, i) => { const k = t * 16 + (i % 2) * 3.14 + (i > 3 ? 1.57 : 0); l.rotation.z = Math.max(0, Math.sin(k)) * (i > 3 ? .3 : -.3); l.rotation.x = Math.cos(k) * .22; }); } },
+  { n: 'Zajac', cost: 10000, c: '#fff', d: '#ffa9bc', m: rabbit, start: 'Utekaj, zajac je za tebou!', warn: 'Pozor, zajac!', die: 'Zajac ťa dobehol', wait: 'Zajac zatiaľ počká.', anim: t => {
+    const h = Math.sin(t * 9); rabbit.position.y = Math.abs(h) * .55; rabbit.rotation.x = Math.cos(t * 9) * (h > 0 ? .18 : -.18); rEars.forEach((e, i) => { e.rotation.x = .25 + Math.abs(h) * .55; e.rotation.z = (i ? -1 : 1) * .18; }); rFeet.forEach(f => f.rotation.x = -Math.abs(h) * .9); } },
+  { n: 'Korytnačka', cost: 20000, c: '#6cbf5f', d: '#2f7a4a', m: turtle, start: 'Utekaj, korytnačka je za tebou!', warn: 'Pozor, korytnačka!', die: 'Korytnačka ťa dobehla', wait: 'Korytnačka zatiaľ počká.', anim: t => {
+    turtle.position.y = Math.abs(Math.sin(t * 13)) * .07; turtle.rotation.z = Math.sin(t * 13) * .05; tHead.position.z = -.68 + Math.sin(t * 6.5) * .09; tLegs.forEach((l, i) => l.rotation.x = Math.sin(t * 13 + (i === 1 || i === 2 ? 3.14 : 0)) * .8); } }
+];
+let foe = FOES[store.foe];
+const setFoe = k => { for (const f of FOES) f.m.visible = false; foe = FOES[k]; $('pmsg').textContent = foe.wait; };
+setFoe(store.foe);
 
 // ---------- prekážky (počiatok = predná hrana, telo smeruje do -z) ----------
 const wheel = (x, z) => [p(cyl, '#3d2230', x, .5, z, .5, .16, .5, 0, 0, 1.57), p(cyl, '#c67748', x * 1.03, .5, z, .38, .16, .38, 0, 0, 1.57), p(box, '#3d2230', x * 1.05, .5, z, .16, .72, .07), p(box, '#3d2230', x * 1.05, .5, z, .16, .07, .72), p(cyl, '#f7c548', x * 1.07, .5, z, .12, .16, .12, 0, 0, 1.57)];
@@ -747,7 +933,7 @@ const row = () => {
     if (l !== safe && !t && Math.random() < .6) for (let i = 0; i < 6; i++) coin(l, .8, z - i * 1.7);
     if (l === safe && t !== 'ramp') for (let i = -3; i < 4; i++) coin(l, t === 'low' ? .9 + 2 * (1 - i * i / 9) : .8, z - .3 - i * (t === 'low' ? G.speed * .1 : 1.7));
   }
-  const gap = G.speed * .78 + 7;
+  const gap = G.speed * .78 + 7 + Math.max(0, G.speed - 31) * .55;   // nad 31 pribúda času na reakciu
   // stuha kvetov v medzere, občas rovno trojitá
   const wide = Math.random() < .16, from = z - len - 5, to = z - len - gap + 7;
   for (let q = from; q > to; q -= 1.7) for (let l = -1; l < 2; l++) if (wide || l === safe) coin(l, .8, q);
@@ -781,31 +967,68 @@ addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id) return;
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (sw && e.pointerId === sw.id) sw = null; });
 
 const show = m => { G.mode = m; $('menu').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('over').hidden = m !== 'over'; $('pbtn').hidden = m !== 'run'; if (document.activeElement) document.activeElement.blur(); };
-function start() { audio(); wear(store.fit); reset(); show('run'); say('Utekaj, hus je za tebou!', 1800); honk(); }
+function start() { audio(); dress0(); reset(); if (store.up.start) G.pw.shield = lasts('shield'); show('run'); say(foe.start, 1800); honk(); }
 function pause() { show('pause'); }
 function resume() { audio(); show('run'); }
-const menu = () => { reset(); G.speed = 0; show('menu'); sel = store.fit; wear(sel); fits(true); };
+const menu = () => { reset(); G.speed = 0; show('menu'); openTab('skin'); };
 const bank = () => { store.coins += G.coins; G.coins = 0; save(); };
-let sel = store.fit;
 const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+const HEROES = [{ n: 'Ňufko', cost: 0, c: '#ffb9a3', d: '#2f4aa0', info: 'Prasiatko v kabátiku.' }, { n: 'Lúč', cost: 100000, c: '#f0c39a', d: '#6b432b', sup: 1, info: 'Opičí bojovník, beží po kĺboch ako šimpanz. Nosí aj kostýmy.' },
+  { n: 'Bojová panda', cost: 120000, c: '#fbf7f0', d: '#2b2430', sup: 1, info: 'Majsterka bojových umení. Uteká s rukami dozadu a v menu stojí v bojovom postoji.' },
+  { n: 'Turbo slimák', cost: 150000, c: '#9be36a', d: '#ff5f4a', sup: 1, info: 'Slimák s dvoma turbínami na pretekárskej ulite.' }];
+// vylepšenia: cena podľa úrovne; bonus trvá o 25 % dlhšie za každú
+const UPS = [
+  ...[['magnet', 'Magnet', '#d8392b'], ['shield', 'Bublina', '#6fe3f5'], ['dbl', 'Skóre ×2', '#ff8bb0'], ['kite', 'Šarkan', '#f7c548']].map(([k, n, c]) => ({ k, n, c, d: '#fff', costs: [800, 2500, 6000], info: `${n} vydrží o 25 % dlhšie za každú úroveň.` })),
+  { k: 'start', n: 'Štít na štart', c: '#8cc063', d: '#6fe3f5', costs: [5000], info: 'Každý beh začneš s ochrannou bublinou.' }
+];
+const lvl = u => store.up[u.k] || 0;
+const lasts = k => BON[k][1] * (1 + .25 * (store.up[k] || 0));
+const TABS = {
+  skin: { list: FITS, own: 'own', cur: 'fit', show: i => wear(i) },
+  hero: { list: HEROES, own: 'heroes', cur: 'hero', show: i => setHero(i) },
+  foe: { list: FOES, own: 'foes', cur: 'foe', show: i => setFoe(i) },
+  up: { list: UPS }
+};
+let tab = 'skin', sel = store.fit;
+// poškodené alebo staré uloženie nesmie rozbiť obchod
+for (const t of Object.values(TABS)) if (t.cur && (!t.list[store[t.cur]] || !store[t.own].includes(store[t.cur]))) store[t.cur] = 0;
+const swatch = f => f.hue ? 'conic-gradient(#ff4f5e,#ffa62e,#ffe84a,#4fdc7a,#4fb8ff,#b06cff,#ff4f5e)' : `linear-gradient(135deg,${f.robe || f.c} 55%,${f.trim || f.d} 56%)`;
+const price = i => tab === 'up' ? UPS[i].costs[lvl(UPS[i])] : TABS[tab].list[i].cost;
+const owned = i => tab === 'up' ? lvl(UPS[i]) >= UPS[i].costs.length : store[TABS[tab].own].includes(i);
+// prenasledovatelia sa odomykajú postupne
+const locked = i => tab === 'foe' && !owned(i) && i > 1 && !owned(i - 1) ? FOES[i - 1].n : '';
 function fits(jump) {
   $('coins').textContent = num(store.coins); $('score').textContent = 'Rekord ' + num(store.best);
-  if (!$('fits').children.length) $('fits').innerHTML = FITS.map((f, i) => `<button data-i="${i}" class="${f.sup ? 'sup' : ''}"><b style="background:${f.hue ? 'conic-gradient(#ff4f5e,#ffa62e,#ffe84a,#4fdc7a,#4fb8ff,#b06cff,#ff4f5e)' : `linear-gradient(135deg,${f.robe} 55%,${f.trim} 56%)`}"></b>${f.n}<br><span></span></button>`).join('');
-  [...$('fits').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === sel); b.querySelector('span').textContent = store.fit === i ? 'na sebe' : store.own.includes(i) ? 'máš' : num(FITS[i].cost); });
-  const own = store.own.includes(sel), miss = FITS[sel].cost - store.coins, b = $('buy'); b.hidden = own; b.disabled = miss > 0;
-  b.textContent = miss > 0 ? `Chýba ti ${num(miss)} kvetov` : `Kúpiť za ${num(FITS[sel].cost)} kvetov`;
-  const c = $('fits').children[sel], box = $('fits'); box.scrollTo({ left: c.offsetLeft - box.offsetLeft - (box.clientWidth - c.offsetWidth) / 2, behavior: jump || calm ? 'auto' : 'smooth' });
+  const t = TABS[tab], box = $('fits');
+  if (box.dataset.tab !== tab) { box.dataset.tab = tab; box.innerHTML = t.list.map((f, i) => `<button data-i="${i}" class="${f.sup ? 'sup' : ''}"><b style="background:${swatch(f)}"></b>${f.n}<br><span></span></button>`).join(''); }
+  [...box.children].forEach((b, i) => {
+    b.setAttribute('aria-pressed', i === sel);
+    b.querySelector('span').textContent = tab === 'up' ? (owned(i) ? 'naplno' : `${lvl(UPS[i])}/${UPS[i].costs.length}`) : store[t.cur] === i ? (tab === 'foe' ? 'naháňa' : 'na sebe') : owned(i) ? 'máš' : num(price(i));
+  });
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === tab);
+  const info = $('info'); info.textContent = t.list[sel].info || ''; info.hidden = !info.textContent;
+  const b = $('buy'), own = owned(sel), lock = locked(sel), miss = own ? 0 : price(sel) - store.coins; b.hidden = own; b.disabled = miss > 0 || !!lock;
+  b.textContent = own ? '' : lock ? `Najprv kúp: ${lock}` : miss > 0 ? `Chýba ti ${num(miss)} kvetov` : `${tab === 'up' ? 'Vylepšiť' : 'Kúpiť'} za ${num(price(sel))} kvetov`;
+  const c = box.children[sel]; box.scrollTo({ left: c.offsetLeft - box.offsetLeft - (box.clientWidth - c.offsetWidth) / 2, behavior: jump || calm ? 'auto' : 'smooth' });
 }
-// Ťuknutie skin vyskúša na Ňufkovi, kúpa je až samostatným tlačidlom
+// Ťuknutie položku vyskúša, kúpa je až samostatným tlačidlom
 function choose(i) {
-  sel = (i + FITS.length) % FITS.length; wear(sel); if (store.own.includes(sel)) { store.fit = sel; save(); }
-  audio(); fits(); tone(520, .12, .1); burst(0, 1.3, .6, FITS[sel].sup ? 26 : 10, FITS[sel].trail || PINKS);
+  const t = TABS[tab]; sel = (i + t.list.length) % t.list.length;
+  if (t.show) { t.show(sel); if (owned(sel)) { store[t.cur] = sel; save(); } }
+  audio(); fits(); tone(520, .12, .1); if (tab !== 'foe') burst(0, 1.3, .6, t.list[sel].sup ? 26 : 10, t.list[sel].trail || PINKS);
 }
+// nekúpené veci sa po odchode zo záložky vrátia na tie vlastné
+const dress0 = () => { setHero(store.hero); wear(store.fit); setFoe(store.foe); };
+const openTab = k => { dress0(); tab = k; sel = TABS[k].cur ? store[TABS[k].cur] : 0; audio(); fits(true); };
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) openTab(b.dataset.t); };
 $('fits').onclick = e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.i); };
 $('prev').onclick = () => choose(sel - 1); $('next').onclick = () => choose(sel + 1);
 $('buy').onclick = () => {
-  const f = FITS[sel]; if (store.own.includes(sel) || store.coins < f.cost) return;
-  store.coins -= f.cost; store.own.push(sel); store.fit = sel; save(); fits(); say(f.n + ' je tvoj!');
+  const t = TABS[tab], f = t.list[sel]; if (owned(sel) || locked(sel) || store.coins < price(sel)) return;
+  store.coins -= price(sel);
+  if (tab === 'up') store.up[f.k] = lvl(f) + 1;
+  else { store[t.own].push(sel); store[t.cur] = sel; t.show(sel); }
+  save(); fits(); say(tab === 'up' ? f.n + ' vylepšený!' : f.n + (tab === 'foe' ? ' ťa bude naháňať!' : ' je v hre!'));
   [523, 659, 784, 1047].forEach((n, i) => AC && tone(n, .25, .14, 'triangle', n, AC.currentTime + i * .08)); burst(0, 1.4, .6, f.sup ? 70 : 34, f.trail || PINKS, 1.3); ring(0, 1.2, .5, f.sup ? 4 : 2.6, '#ffd166');
 };
 $('play').onclick = $('again').onclick = start; $('pbtn').onclick = pause; $('resume').onclick = resume; $('home').onclick = menu;
@@ -845,8 +1068,8 @@ const guard = i => {   // vráti true, ak hráča niečo ochránilo
   return false;
 };
 const trip = () => {
-  if (G.stumble > 0 && G.dist > 60) return die('Hus ťa dobehla');
-  G.stumble = 5; G.bounce = .4; G.shake = calm ? 0 : .25; tone(180, .2, .25, 'square', 90); honk(); say('Pozor, hus!');
+  if (G.stumble > 0 && G.dist > 60) return die(foe.die);
+  G.stumble = 5; G.bounce = .4; G.shake = calm ? 0 : .25; tone(180, .2, .25, 'square', 90); honk(); say(foe.warn);
 };
 const over = (i, w, step) => Math.abs(G.x - i.lane * LANE) < w && i.z > -.35 && i.z - i.len - step < .35;
 const floorAt = step => {
@@ -879,8 +1102,10 @@ const hits = step => {
 };
 
 // ---------- krok hry ----------
+// Rýchlosť rastie bez stropu: po 2 615 m (31) už len logaritmicky, aby sa dalo stále hrať
+const speedAt = d => d < 2615 ? 14 + d * .0065 : 31 + 9.75 * Math.log1p((d - 2615) / 1500);
 const step = dt => {
-  G.speed = Math.min(31, 14 + G.dist * .0065);
+  G.speed = speedAt(G.dist);
   const v = G.speed * dt; G.play += dt; if (turn) turn.z += v; if (!turn && !wantTurn && (G.nextTurn - G.play) * G.speed <= 243) wantTurn = true;
   G.dist += v; G.score += v * (G.pw.dbl ? 2 : 1); G.gen += v;
   for (const k of ['slide', 'stumble', 'safe', 'bounce', 'jb', 'coy']) G[k] = Math.max(0, G[k] - dt);
@@ -910,10 +1135,10 @@ const step = dt => {
   }
   coins.length = cn;
   if (bonus) {
-    bonus.z += v; const [name, dur, o] = BON[bonus.k]; o.visible = true; o.position.set(bonus.x, 1.3 + Math.sin(G.t * 4) * .15, bonus.z); o.rotation.y = G.t * 2.5;
+    bonus.z += v; const [name, , o] = BON[bonus.k]; o.visible = true; o.position.set(bonus.x, 1.3 + Math.sin(G.t * 4) * .15, bonus.z); o.rotation.y = G.t * 2.5;
     const got = Math.abs(bonus.z) < .8 + v && Math.abs(bonus.x - G.x) < 1.1 && G.y < 2.4;
     if (got) {
-      G.pw[bonus.k] = dur; say(name + '!'); [523, 659, 784, 1047].forEach((f, i) => AC && tone(f, .2, .14, 'triangle', f, AC.currentTime + i * .07)); burst(G.x, 1.4, 0, 28, ['#fff', '#ffc02e', '#ff86ae']); ring(G.x, 1.3, 0, 3, '#ffd166'); ring(G.x, .06, 0, 4, '#fff', 1);
+      G.pw[bonus.k] = lasts(bonus.k); say(name + '!'); [523, 659, 784, 1047].forEach((f, i) => AC && tone(f, .2, .14, 'triangle', f, AC.currentTime + i * .07)); burst(G.x, 1.4, 0, 28, ['#fff', '#ffc02e', '#ff86ae']); ring(G.x, 1.3, 0, 3, '#ffd166'); ring(G.x, .06, 0, 4, '#fff', 1);
       if (bonus.k === 'kite') { let l = G.lane; for (let z = 22; z < G.speed * 5.6; z += 2.1) { if (Math.random() < .12) l = clamp(l + pick([-1, 1]), -1, 1); coin(l, 7, -z); if (l) coin(0, 7, -z); } }
     }
     if (got || bonus.z > 9) { o.visible = false; bonus = null; }
@@ -925,7 +1150,7 @@ const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = inn
 let dirty = true;
 addEventListener('resize', size); quality(q); size();
 const look = new T.Vector3(0, 1.9, -4); let yaw = Math.PI, gz = 9, uiKey = '', lastD = 0, zone = '0-0', hudT = 0, squash = 0, wasAir = false, foot = 0, fov = 58;
-cam.position.set(0, 2.3, 5.2); let stand = 0;
+cam.position.set(0, 2.3, 5.2); let stand = 0, sideW = 0;
 const draw = dt => {
   const run = G.mode === 'run', idle = G.mode === 'menu', dying = G.mode === 'dying' || G.mode === 'over', tall = cam.aspect < 1, fly = run && !!G.pw.kite;
   const adv = Math.max(0, G.dist - lastD) + (idle && !calm ? dt * 1.2 : 0); lastD = G.dist;
@@ -972,7 +1197,8 @@ const draw = dt => {
   tail.rotation.z = Math.sin(G.t * (run ? 16 : 5)) * .45;
   const lift = run ? .1 + Math.min(.12, G.vy * -.012) : 1.25; scarf.forEach((g, i) => { g.rotation.x = i ? run ? Math.sin(G.t * 13 - i * 1.1) * .26 : -.05 : lift; g.rotation.y = run ? clamp(-off * .12, -.25, .25) + Math.sin(G.t * 6 - i) * .1 : 0; });
   bubble.visible = !!G.pw.shield; kite.visible = fly; kite.rotation.z = Math.sin(G.t * 3) * .12; pull.visible = !!G.pw.magnet; if (pull.visible) { const k = 1 - G.t * 1.6 % 1; pull.scale.setScalar(.4 + k * 1.3); pull.material.opacity = .8 * (1 - k); pull.position.y = 1; pull.rotation.x = 1.57; }
-  hero.visible = !(run && G.safe > 0 && G.t * 14 % 2 < .7);
+  hero.visible = !(idle && tab === 'foe') && !(run && G.safe > 0 && G.t * 14 % 2 < .7);
+  if (heroK) { const rig = RIGS[heroK]; rig.anim(dt, run, idle, fly, sl, dying, ph, sp); rig.root.scale.copy(body.scale); }
   if (run && !G.air) { const f = Math.floor(ph / Math.PI); if (f !== foot) { foot = f; burst(G.x + (f % 2 ? .2 : -.2), G.y + .06, .3, sl ? 4 : 2, look1.trail || ['#ffd3e0', '#fff6ea', '#ff9dbd'], .45, .75); } }
   else if (fly && (G.kiteT = (G.kiteT || 0) - dt) <= 0 && (G.kiteT = .04)) burst(G.x + rnd(-.8, .8), G.y + 2.6, 1.4, 1, ['#ffd166', '#ff86ae', '#fff'], .3, .8);
 
@@ -985,11 +1211,16 @@ const draw = dt => {
     if (run && q < 3 && (G.trailT = (G.trailT || 0) - dt) <= 0) { G.trailT = Math.max(0, G.trailT + .045); burst(G.x + rnd(-.45, .45), G.y + rnd(.4, 1.5), .7, 1, look1.trail, .28, 1.15); }
   }
 
-  // hus
+  mageCape.forEach((g, i) => g.rotation.x = i ? run ? Math.sin(G.t * 11 - i * .9) * .13 - .05 : .03 : run ? 1.05 : 1.3);
+  if (look1.hat === 'mage') gear.mage.forEach((o, i) => o.rotation.y = G.t * (i ? 3 : -3));
+
+  // prenasledovateľ
   gz = damp(gz, dying ? 1.5 : run && G.stumble > 0 ? 2.5 : 10, dying ? 5 : 2.6, dt);
-  if (goose.visible = !idle && gz < 9) {
-    goose.position.set(damp(goose.position.x, G.x + (dying ? .9 : .5), 7, dt), Math.abs(Math.sin(G.t * 11)) * .22, gz); goose.rotation.z = Math.sin(G.t * 11) * .12; beak.rotation.x = -Math.max(0, Math.sin(G.t * 9)) * .5; gHead.rotation.x = Math.sin(G.t * 11) * .15;
-    wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * (.3 + Math.sin(G.t * 22) * .6)); gLegs.forEach((l, i) => l.rotation.x = Math.sin(G.t * 11 + i * Math.PI) * .9);
+  const chase = foe.m, peek = idle && tab === 'foe';
+  if (chase.visible = peek || !idle && gz < 9) {
+    foe.anim(calm && peek ? 0 : G.t);
+    if (peek) { chase.position.x = chase.position.z = 0; chase.rotation.y = Math.PI + Math.sin(G.t * .55) * .75; }
+    else { chase.position.x = damp(chase.position.x, G.x + (dying ? .9 : .5), 7, dt); chase.position.z = gz; chase.rotation.y = 0; }
   }
 
   // mince, iskry, kruhy
@@ -1006,11 +1237,14 @@ const draw = dt => {
   if (aura.visible = !!bonus && bonus.z > -130) { const o = BON[bonus.k][2]; o.position.set(bonus.x, o.position.y, bonus.z); if (turn) o.position.applyMatrix4(legs[bonus.z < turn.z ? 1 - cur : cur].matrix); aura.position.set(o.position.x, 1.35, o.position.z - .3); }
 
   // kamera
+  // nízka obrazovka na šírku: panel menu je vpravo, postava sa posunie doľava
+  const side = idle && innerHeight <= 520 && cam.aspect >= 1.2 ? innerWidth : 0;
+  if (side !== sideW) { sideW = side; side ? cam.setViewOffset(innerWidth, innerHeight, innerWidth * .26, 0, innerWidth, innerHeight) : cam.clearViewOffset(); }
   // Čím vyššie Ňufko stojí alebo letí, tým viac zhora sa kamera pozerá, aby nezakrýval trať. Bežný skok ňou takmer nehýbe.
   if (!G.air || fly || G.y < stand) stand = G.y;
   const cx = G.x * (tall ? .88 : .62), cy = stand * 1.35 + (G.y - stand) * .45, ly = stand * .3 + (G.y - stand) * .3, k = idle ? 4 : 11;
   cam.position.x = damp(cam.position.x, idle ? 0 : cx, k, dt); cam.position.y = damp(cam.position.y, idle ? 2.1 : (tall ? 6.4 : 5.9) + cy, idle ? 4 : 6, dt) - squash * dt * (calm ? 0 : 2.5); cam.position.z = damp(cam.position.z, idle ? tall ? 6.8 : 9 : tall ? 9 : 8, 4, dt);
-  look.x = damp(look.x, idle ? 0 : cx, k, dt); look.y = damp(look.y, idle ? tall ? .7 : .1 : 1 + ly, 6, dt); look.z = damp(look.z, idle ? 0 : -8, 4, dt);
+  look.x = damp(look.x, idle ? 0 : cx, k, dt); look.y = damp(look.y, idle ? tall ? .25 : .1 : 1 + ly, 6, dt); look.z = damp(look.z, idle ? 0 : -8, 4, dt);
   G.shake = Math.max(0, G.shake - dt); cam.lookAt(look); cam.rotation.z += Math.sin(G.t * 70) * G.shake * .06 - (turn && !calm ? turn.d * Math.sin(tu * Math.PI) * .07 : 0) - (run && !calm ? clamp(off * .012, -.03, .03) : 0);
   const nf = damp(fov, (tall ? 68 : 58) + (calm ? 0 : sp * 9 + (fly ? 6 : 0)), 3, dt); if (Math.abs(nf - cam.fov) > .02) { cam.fov = nf; cam.updateProjectionMatrix(); } fov = nf;
   sky.position.copy(cam.position);
@@ -1020,7 +1254,7 @@ const draw = dt => {
   if (run && hudT <= 0) { hudT = .08; const s = Math.floor(G.score); if (s !== G.us) $('score').textContent = G.us = s; if (G.coins !== G.uc) $('coins').textContent = G.uc = G.coins; }
   const on = run || G.mode === 'pause' ? Object.keys(G.pw) : [], key = on.join();
   if (key !== uiKey) { uiKey = key; $('pw').innerHTML = on.map(n => `<div>${BON[n][0]}<i></i></div>`).join(''); }
-  on.forEach((n, i) => $('pw').children[i].lastChild.style.transform = `scaleX(${G.pw[n] / BON[n][1]})`);
+  on.forEach((n, i) => $('pw').children[i].lastChild.style.transform = `scaleX(${G.pw[n] / lasts(n)})`);
   R.render(scene, cam);
 };
 // Fyzika beží v malých krokoch, takže náraz ani skok nezávisia od FPS

@@ -9,7 +9,7 @@ Prasiatko Ňufko uteká rozkvitnutou krajinou pred nahnevanou husou.
 
 ### [🎮 Hrať v prehliadači](https://bucala.github.io/prasatko_surfer/)
 
-[▶️ Spustenie](#spustenie) · [🎮 Ovládanie](#ovladanie) · [🗺️ Krajiny](#krajiny) · [🐷 Skiny](#skiny) · [⚙️ Pod kapotou](#pod-kapotou)
+[▶️ Spustenie](#spustenie) · [🎮 Ovládanie](#ovladanie) · [🗺️ Krajiny](#krajiny) · [🐷 Skiny](#skiny) · [🛒 Obchod](#-obchod) · [⚙️ Pod kapotou](#pod-kapotou)
 
 </div>
 
@@ -159,6 +159,19 @@ Za nazbierané kvety 🌼 si v menu kúpiš nový kostým. Každý si pred kúpo
 </details>
 
 <a id="pod-kapotou"></a>
+## 🛒 Obchod
+
+Za nazbierané kvety kúpiš v menu aj toto:
+
+| Záložka | Ponuka |
+|---|---|
+| 👘 Nové kostýmy | Pavučiar 🌼 15 000 · Pazúr 🌼 20 000 · Mág 🌼 30 000 (super) |
+| 🐵 Postavy | Lúč, opičí bojovník, 🌼 100 000. Beží po kĺboch ako šimpanz. <br>Bojová panda 🌼 120 000 · Turbo slimák 🌼 150 000. <br>Všetky postavy nosia rovnaké kostýmy. |
+| 🕷️ Naháňači (namiesto husi) | Pavúk 🌼 10 000 → Zajac 🌼 10 000 → Korytnačka 🌼 20 000, odomykajú sa postupne |
+| ⚡ Vylepšenia | Magnet, Bublina, Skóre ×2 a Šarkan vydržia dlhšie (3 úrovne: 🌼 800, 2 500, 6 000) · Štít na štart 🌼 5 000 |
+
+**Rýchlosť rastie stále.** Po približne 2 600 m už pomalšie, ale bez stropu, a medzi prekážkami pritom pribúda miesta.
+
 ## ⚙️ Pod kapotou
 
 <details>
