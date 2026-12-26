@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sk" data-v="6">
+<html lang="sk" data-v="7">
 <head>
 <meta charset="utf-8">
 <title>Ňufko: Sakura beh</title>
@@ -111,10 +111,10 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 #over #sent{margin:10px 0 0;font-size:14px}
 .buy{background:#ffcb3d;border-radius:14px;width:100%;margin-bottom:10px;padding:8px}
 .buy:disabled{background:#eadfd6;cursor:default}
-.chip{white-space:nowrap}
+.chip{white-space:nowrap}.rs{display:none;color:#f0a500}
 @media(max-width:480px){.chip{font-size:18px;padding:4px 10px}.top{gap:7px}}
 .ico,.chip{flex-shrink:0}
-@media(max-width:400px){#hud{padding:10px}.chip{font-size:15px;padding:4px 8px}.chip svg{width:19px;height:19px}.top{gap:6px}}
+@media(max-width:440px){#hud{padding:10px}.chip{font-size:14px;padding:4px 7px;gap:4px}.chip svg{width:17px;height:17px}.top{gap:5px}.rw{position:absolute;opacity:0;pointer-events:none}.rs{display:inline}}
 .big{font-size:56px;font-weight:800;line-height:1;color:var(--red)}
 #over,#pause,#chance,#tasks{justify-content:center;background:#4a173680}
 @media(max-height:780px){.ov .hint{display:none}}
@@ -215,7 +215,7 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
   <button class="go" id="setclose">Hotovo</button>
 </div></div>
 <div class="ov" id="pause" hidden><div class="panel"><h2>Pauza</h2><p id="pmsg">Hus zatiaľ počká.</p><button class="go" id="resume">Pokračovať</button><button class="alt" id="set2">Nastavenia</button><button class="alt" id="quit">Do menu</button></div></div>
-<div class="ov" id="chance" hidden><div class="panel"><h2>Druhá šanca</h2><p>Pokračuj tam, kde si skončil. Dá sa použiť raz za beh.</p><div class="bar"><i id="cbar"></i></div><button class="go" id="cyes"></button><button class="alt" id="cno">Ukončiť beh</button></div></div>
+<div class="ov" id="chance" hidden><div class="panel"><h2>Druhá šanca</h2><p>Pokračuj tam, kde si skončil. Dá sa použiť raz za beh.</p><div class="bar"><i id="cbar"></i></div><button class="go" id="cyes">Pokračovať</button><button class="alt" id="cno">Ukončiť beh</button></div></div>
 <div class="ov" id="tasks" hidden><div class="panel" role="dialog" aria-label="Denné úlohy"><h2>Denné úlohy</h2><p>Zajtra dostaneš nové.</p><div id="tlist"></div><button class="go" id="tclose">Zavrieť</button></div></div>
 <div class="ov" id="over" hidden><div class="panel"><h2 id="why"></h2><div class="big" id="fs"></div><p id="fd"></p><button class="go" id="again">Skúsiť znova</button><p id="sent" hidden></p><button class="alt" id="rank2">Tabuľka</button><button class="alt" id="home">Do menu</button></div></div>
 <script>
@@ -1195,10 +1195,11 @@ const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 const HEROES = [{ n: 'Ňufko', cost: 0, c: '#ffb9a3', d: '#2f4aa0', info: 'Prasiatko v kabátiku.' }, { n: 'Lúč', cost: 33000, c: '#f0c39a', d: '#6b432b', sup: 1, info: 'Opičí bojovník, beží po kĺboch ako šimpanz. Nosí aj kostýmy.' },
   { n: 'Bojová panda', cost: 40000, c: '#fbf7f0', d: '#2b2430', sup: 1, info: 'Majsterka bojových umení. Uteká s rukami dozadu a v menu stojí v bojovom postoji.' },
   { n: 'Turbo slimák', cost: 50000, c: '#9be36a', d: '#ff5f4a', sup: 1, info: 'Slimák s dvoma turbínami na pretekárskej ulite.' }];
-// vylepšenia: cena podľa úrovne; bonus trvá o 25 % dlhšie za každú
+// vylepšenia: bonus trvá o 25 % dlhšie za každú úroveň a cena rastie priamo úmerne účinku (1×, 2×, 3× základ)
 const UPS = [
-  ...[['magnet', 'Magnet', '#d8392b'], ['shield', 'Bublina', '#6fe3f5'], ['dbl', 'Skóre ×2', '#ff8bb0'], ['kite', 'Šarkan', '#f7c548']].map(([k, n, c]) => ({ k, n, c, d: '#fff', costs: [270, 850, 2000], info: `${n} vydrží o 25 % dlhšie za každú úroveň.` })),
-  { k: 'start', n: 'Štít na štart', c: '#8cc063', d: '#6fe3f5', costs: [1700], info: 'Každý beh začneš s ochrannou bublinou.' }
+  ...[['magnet', 'Magnet', '#d8392b', 5000], ['dbl', 'Skóre ×2', '#ff8bb0', 6000], ['shield', 'Bublina', '#6fe3f5', 7000], ['kite', 'Šarkan', '#f7c548', 8000]].map(([k, n, c, base]) => ({ k, n, c, d: '#fff', costs: [base, base * 2, base * 3], info: `${n} vydrží o 25 % dlhšie za každú úroveň.` })),
+  { k: 'start', n: 'Štít na štart', c: '#8cc063', d: '#6fe3f5', costs: [9000], info: 'Každý beh začneš s ochrannou bublinou.' },
+  { k: 'revive', n: 'Oživenie', c: '#ff86ae', d: '#ffc02e', costs: [10000], info: 'Kúpiš ho iba raz. Potom môžeš v každom behu raz pokračovať po náraze.' }
 ];
 const lvl = u => store.up[u.k] || 0;
 const lasts = k => BON[k][1] * (1 + .25 * (store.up[k] || 0));
@@ -1217,7 +1218,7 @@ const owned = i => tab === 'up' ? lvl(UPS[i]) >= UPS[i].costs.length : store[TAB
 // prenasledovatelia sa odomykajú postupne
 const locked = i => tab === 'foe' && !owned(i) && i > 1 && !owned(i - 1) ? FOES[i - 1].n : '';
 function fits(jump) {
-  $('coins').textContent = num(store.coins); $('score').textContent = 'Rekord ' + num(store.best);
+  $('coins').textContent = num(store.coins); $('score').innerHTML = `<span class="rw">Rekord</span><span class="rs" aria-hidden="true">★</span> ${num(+store.best || 0)}`;
   const t = TABS[tab], box = $('fits');
   if (box.dataset.tab !== tab) { box.dataset.tab = tab; box.innerHTML = t.list.map((f, i) => `<button data-i="${i}" class="${f.sup ? 'sup' : ''}"><b style="background:${swatch(f)}"></b>${f.n}<br><span></span></button>`).join(''); }
   [...box.children].forEach((b, i) => {
@@ -1454,17 +1455,17 @@ const finish = () => {
   $('why').textContent = rec ? 'Nový rekord!' : G.why; $('fs').textContent = s;
   $('fd').textContent = `${Math.floor(G.dist)} m, kvety: ${c}. Rekord: ${store.best}`; $('coins').textContent = store.coins; show('over');
 };
-// Druhá šanca: raz za beh, cena rastie s prejdenou vzdialenosťou. Platí sa len z uložených kvetov.
-const WAIT = 7, chanceCost = () => Math.max(100, Math.round(G.dist / 1000) * 50);
+// Druhá šanca: kupuje sa raz natrvalo ako vylepšenie Oživenie, potom sa dá použiť raz za beh
+const WAIT = 7;
 const offer = () => {
-  if (G.used || G.dist < 150 || store.coins < chanceCost()) return false;
-  G.wait = WAIT; $('cyes').textContent = `Pokračovať za ${num(chanceCost())} kvetov`; show('chance'); return true;
+  if (G.used || G.dist < 150 || !store.up.revive) return false;
+  G.wait = WAIT; show('chance'); return true;
 };
 const early = () => G.wait > WAIT - .5;   // ochrana pred ťuknutím, ktoré ešte patrilo k hraniu
 $('cno').onclick = () => { if (G.mode === 'chance' && !early()) finish(); };
 $('cyes').onclick = () => {
-  if (G.mode !== 'chance' || early() || store.coins < chanceCost()) return;
-  store.coins -= chanceCost(); save(); audio();
+  if (G.mode !== 'chance' || early()) return;
+  audio();
   for (const i of items) if (i.z > -G.speed * 1.3) { i.hit = true; i.o.visible = false; }
   Object.assign(G, { used: true, y: 0, vy: 0, air: false, slide: 0, stumble: 0, bounce: 0, shake: 0, safe: 2.5, x: G.lane * LANE, from: G.lane });
   show('run'); say('Bež ďalej!'); play('power'); burst(G.x, 1.4, 0, 28, ['#fff', '#ffc02e', '#ff86ae']); ring(G.x, 1.3, 0, 3, '#ffd166');
@@ -1515,8 +1516,8 @@ const hits = step => {
 // Rýchlosť rastie bez stropu: po 2 615 m (31) už len logaritmicky, aby sa dalo stále hrať
 const speedAt = d => d < 2615 ? 14 + d * .0065 : 31 + 9.75 * Math.log1p((d - 2615) / 1500);
 const step = dt => {
-  // v zákrute hra spomalí a po otočení sa plynule rozbehne, aby bol čas zareagovať
-  const corner = turn && turn.z > -14 || G.ease > 0; G.slow += ((corner ? .55 : 1) - G.slow) * (1 - Math.exp(-(corner ? 7 : 1.8) * dt));
+  // po otočení hra na pol sekundy spomalí o 20 %, aby bol čas zareagovať
+  G.slow += ((G.ease > 0 ? .8 : 1) - G.slow) * (1 - Math.exp(-(G.ease > 0 ? 20 : 10) * dt));
   G.speed = speedAt(G.dist) * G.slow;
   const v = G.speed * dt; G.play += dt; if (turn) turn.z += v; if (!turn && !wantTurn && (G.nextTurn - G.play) * G.speed <= 243) wantTurn = true;
   if (G.dist < 3e4 && Math.floor((G.dist + v) / 5000) > Math.floor(G.dist / 5000)) say('Trať hustne!', 1600);
@@ -1524,7 +1525,7 @@ const step = dt => {
   for (const k of ['slide', 'stumble', 'safe', 'bounce', 'jb', 'coy', 'ease']) G[k] = Math.max(0, G[k] - dt);
   for (const k in G.pw) if ((G.pw[k] -= dt) <= 0) { delete G.pw[k]; if (k === 'kite') { G.safe = 1.6; G.air = true; G.vy = 0; } }
   while (G.gen > -170) row();
-  for (const i of items) { let m = v; if (i.type === 'barrel' && i.z > -55) { m += 5 * dt; } i.z += m; i.o.position.z = i.z; if (i.type === 'barrel') { i.o.position.set(i.lane * LANE, .67, i.z - .65); i.o.rotation.x += (m + 3 * dt) / .67; } }
+  for (const i of items) { let m = v; if (i.type === 'barrel' && i.z > -55) { m += 5 * G.slow * dt; } i.z += m; i.o.position.z = i.z; if (i.type === 'barrel') { i.o.position.set(i.lane * LANE, .67, i.z - .65); i.o.rotation.x += (m + 3 * dt) / .67; } }
   { let n = 0; for (const i of items) if (i.z - i.len < 10) items[n++] = i; else retire(i); items.length = n; }
   G.x += clamp(G.lane * LANE - G.x, -13 * dt * (1 + G.speed / 40), 13 * dt * (1 + G.speed / 40));
 
@@ -1587,7 +1588,7 @@ const draw = dt => {
       { let n = 0; for (const i of items) if (i.o.parent === legs[cur]) items[n++] = i; else retire(i); items.length = n; }
       for (const s of segs) if (s.o.parent !== legs[cur]) { s.o.position.z -= NSEG * SEG; dress(s); }
       xa.o.visible = false; sign.visible = false; far1.rotation.y = sky.rotation.y = 0; far2.visible = false; skyU.sf.value = 0; tintPetals();
-      G.nextTurn += 60; G.warned = false; say(WORLDS[world].name, 2200); task('turn', 1); G.ease = .7; burst(G.x, G.y + 1.2, 0, 40, [WORLDS[world].p1, WORLDS[world].p2, '#fff'], 1.3); ring(G.x, G.y + .08, 0, 5, '#fff', 1);
+      G.nextTurn += 60; G.warned = false; say(WORLDS[world].name, 2200); task('turn', 1); G.ease = .5; burst(G.x, G.y + 1.2, 0, 40, [WORLDS[world].p1, WORLDS[world].p2, '#fff'], 1.3); ring(G.x, G.y + .08, 0, 5, '#fff', 1);
       zone = world + '-0';
     }
   } else if (xb.o.visible) { xb.o.position.z += adv; if (xb.o.position.z > 44) xb.o.visible = false; }
