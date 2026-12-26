@@ -181,7 +181,14 @@ Za nazbierané kvety kúpiš v menu aj toto:
 
 ## 🎚️ Nastavenia
 
-Otvoríš ich ikonou posuvníkov v menu alebo z pauzy: prihlásenie a prezývka, citlivosť ťahu, vibrácie, pokojný obraz, celková hlasitosť, hudba a samostatný posuvník pre každý z 18 zvukov.
+Otvoríš ich ikonou posuvníkov v menu alebo z pauzy.
+
+| Sekcia | Čo v nej nastavíš |
+|---|---|
+| 🎮 Hra | citlivosť ťahu, vibrácie, odpočítavanie po pauze, pridanie na plochu |
+| 🔊 Zvuky | celková hlasitosť, hudba a samostatný posuvník pre každý z 18 zvukov |
+| 🖼️ Obraz | kvalita grafiky, strop FPS, počítadlo FPS, pokojný obraz bez otrasov |
+| 👤 Účet | prezývka, výsledky, odhlásenie |
 
 ## 🎯 Denné úlohy a druhá šanca
 
@@ -194,7 +201,7 @@ Na [webovej adrese hry](https://bucala.github.io/prasatko_surfer/) si ju v Nasta
 
 ## 🏆 Online tabuľka
 
-Hráč v **Nastaveniach** napíše prezývku (alebo sa prihlási cez Google). Pod tlačidlom **Tabuľka bodov** potom uvidí najlepšie behy za celú históriu aj za tento týždeň a súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Bez spojenia so serverom ostávajú viditeľné behy v tvojom zariadení.
+Hráč sa prvýkrát prihlási priamo v menu: napíše prezývku alebo ťukne na ikonu Google. Potom menu ukazuje už len stav, zmena prezývky a odhlásenie sú v **Nastaveniach → Účet**. Pod tlačidlom **Tabuľka bodov** potom uvidí najlepšie behy za celú históriu aj za tento týždeň a súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Bez spojenia so serverom ostávajú viditeľné behy v tvojom zariadení.
 
 ## ⚙️ Pod kapotou
 

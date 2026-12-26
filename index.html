@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sk" data-v="4">
+<html lang="sk" data-v="5">
 <head>
 <meta charset="utf-8">
 <title>Ňufko: Sakura beh</title>
@@ -69,11 +69,17 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 #board{justify-content:center;background:#4a173680;z-index:5}
 #board .panel{max-height:100%;overflow:auto}
 #board p{margin:6px 0;font-size:14px}#board p:empty{display:none}
-#gbtn{display:flex;justify-content:center}
-#logout{display:block}
+#login{margin-bottom:8px}
+#login .row{margin:0}
+#login p{margin:4px 0 0;font-size:14px;line-height:1.25}#login p:empty{display:none}
+#gbtn{width:40px;height:40px;flex-shrink:0}#gbtn:empty{display:none}
+#me{display:flex;align-items:center;justify-content:center;gap:7px;margin:-4px 0 6px;font-size:14px;line-height:1.3}#me[hidden]{display:none}
+#me i{width:9px;height:9px;border-radius:9px;background:#3fa34d;flex-shrink:0}#me.off i{background:#b9a7a7}
+#me b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#me span{white-space:nowrap}
+#logout{display:block;margin-top:12px}
+#fps{position:absolute;left:12px;bottom:12px;padding:1px 8px;border-radius:8px;background:#4a1736b0;color:#fff;font-size:14px;font-variant-numeric:tabular-nums}
 #who label{font-size:14px}
 #who .row{margin:4px 0}
-#join .row{margin:4px 0}
 #nick,#jname{flex:1;min-width:0;font:inherit;font-size:17px;padding:6px 10px;border-radius:10px;border:2px solid var(--pink)}
 .nav2{background:var(--pink);border-radius:10px;padding:6px 12px}
 .link{background:none;text-decoration:underline;font-size:14px;padding:2px}
@@ -81,9 +87,10 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 .seg button{flex:1;background:var(--pink);border-radius:10px;padding:6px 2px;font-size:14px}
 .seg [aria-pressed=true]{background:var(--plum);color:var(--cream)}
 #set{justify-content:center;background:#4a173680;z-index:6}
-#set .panel{max-height:100%;display:flex;flex-direction:column}
+#set .panel{max-height:100%;height:560px;display:flex;flex-direction:column}
 #set .body{overflow:auto;flex:1;text-align:left;margin-bottom:12px;padding:0 4px}
 #set h3{margin:14px 0 2px;font-size:18px;line-height:1.2;color:var(--red)}
+#set section>h3:first-child,#mix h3:first-child{margin-top:4px}
 #set p{margin:4px 0;font-size:14px}#set p:empty{display:none}
 #mix label,.opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 3.2em;gap:8px;align-items:center;min-height:40px;font-size:15px;line-height:1.2}
 #set output{text-align:right;font-variant-numeric:tabular-nums}
@@ -111,7 +118,7 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 .big{font-size:56px;font-weight:800;line-height:1;color:var(--red)}
 #over,#pause,#chance,#tasks{justify-content:center;background:#4a173680}
 @media(max-height:780px){.ov .hint{display:none}}
-@media(max-height:520px) and (min-aspect-ratio:6/5){#menu{align-items:flex-end;justify-content:center}#menu h1{position:absolute;left:0;width:46%;top:58px}#menu .panel{width:min(420px,52%);margin-top:54px}#upd{position:absolute;top:auto;bottom:45%;left:15%}}
+@media(max-height:520px) and (min-aspect-ratio:6/5){#menu{align-items:flex-end;justify-content:center}#menu h1{position:absolute;left:0;width:46%;top:58px}#menu .panel{width:min(420px,52%);margin-top:54px}#upd{position:absolute;top:auto;bottom:45%;left:15%}#login,#me{position:absolute;left:3%;width:41%;bottom:12px;margin:0;padding:8px 10px;border-radius:16px;background:var(--cream);box-shadow:0 4px 0 var(--plum)}#me{width:auto;max-width:41%;padding:4px 14px}}
 @media(max-height:520px){h1{margin-top:0;font-size:32px}.panel{padding:12px}.hint{display:none}}
 </style>
 </head>
@@ -151,11 +158,14 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
   </div>
   <div id="pw"></div>
   <div id="msg" aria-live="polite"></div>
+  <div id="fps" hidden></div>
 </div>
 <div class="ov" id="menu" style="pointer-events:none">
   <h1>Ňufko:<br>Sakura beh</h1>
   <button id="upd" hidden><span aria-hidden="true">↻</span> Aktualizovať</button>
   <div class="panel" style="pointer-events:auto">
+    <div id="login" hidden><form id="join" class="row"><input id="jname" maxlength="16" autocomplete="nickname" enterkeyhint="go" placeholder="Tvoja prezývka" aria-label="Prezývka"><button class="nav2">Prihlásiť</button><div id="gbtn"></div></form><p id="lmsg" aria-live="polite"></p></div>
+    <p id="me" hidden><i></i><b></b><span></span></p>
     <div id="tabs" role="group" aria-label="Obchod"><button data-t="skin">Skiny</button><button data-t="hero">Postavy</button><button data-t="foe">Naháňači</button><button data-t="up">Vylepšenia</button></div>
     <div class="row"><button class="nav" id="prev" aria-label="Predošlý skin"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3 3 11l8 8"/></svg></button><div id="fits" role="group" aria-label="Skiny"></div><button class="nav" id="next" aria-label="Ďalší skin"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 8 8-8 8"/></svg></button></div>
     <p id="info" hidden></p>
@@ -174,19 +184,33 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 </div></div>
 <div class="ov" id="set" hidden><div class="panel" role="dialog" aria-label="Nastavenia">
   <h2>Nastavenia</h2>
+  <div class="seg" id="stabs" role="group" aria-label="Sekcie"><button data-s="game">Hra</button><button data-s="sound">Zvuky</button><button data-s="view">Obraz</button><button data-s="acc">Účet</button></div>
   <div class="body">
-  <h3 style="margin-top:4px">Hráč</h3>
-  <div id="login"><form id="join" hidden><div class="row"><input id="jname" maxlength="16" autocomplete="nickname" placeholder="Tvoja prezývka" aria-label="Prezývka"><button class="nav2">Hrať online</button></div><p>alebo cez Google, ak chceš skóre aj v inom zariadení</p></form><div id="gbtn"></div></div>
-  <form id="who" hidden><label for="nick">Prezývka v tabuľke</label><div class="row"><input id="nick" maxlength="16" autocomplete="off"><button class="nav2">Uložiť</button></div><p id="stat"></p><button type="button" class="link" id="logout">Odhlásiť</button></form>
-  <p id="lmsg" aria-live="polite"></p>
-  <h3>Ovládanie a obraz</h3>
-  <label class="opt"><span>Citlivosť ťahu</span><input type="range" id="swipe" min="60" max="140" step="5"><output></output></label>
-  <p>Vyššia citlivosť znamená, že stačí kratší ťah prstom.</p>
-  <label class="chk" id="vibl"><input type="checkbox" id="vib"><span>Vibrácie</span></label>
-  <label class="chk"><input type="checkbox" id="calm"><span>Pokojný obraz bez otrasov</span></label>
-  <div id="app" hidden><h3>Aplikácia</h3><button type="button" class="nav2" id="inst" hidden>Pridať na plochu</button><p id="insth"></p></div>
-  <div id="mix"></div>
-  <button type="button" class="link" id="mixdef">Obnoviť pôvodné zvuky</button>
+  <section id="s_game">
+    <h3>Ovládanie</h3>
+    <label class="opt"><span>Citlivosť ťahu</span><input type="range" id="swipe" min="60" max="140" step="5"><output></output></label>
+    <p>Vyššia citlivosť znamená, že stačí kratší ťah prstom.</p>
+    <label class="chk" id="vibl"><input type="checkbox" id="vib"><span>Vibrácie</span></label>
+    <h3>Priebeh hry</h3>
+    <label class="chk"><input type="checkbox" id="count"><span>Odpočítavanie po pauze</span></label>
+    <div id="app" hidden><h3>Aplikácia</h3><button type="button" class="nav2" id="inst" hidden>Pridať na plochu</button><p id="insth"></p></div>
+    <p id="ver"></p>
+  </section>
+  <section id="s_sound"><div id="mix"></div><button type="button" class="link" id="mixdef">Obnoviť pôvodné zvuky</button></section>
+  <section id="s_view">
+    <h3>Kvalita grafiky</h3>
+    <div class="seg" id="gfx" role="group" aria-label="Kvalita grafiky"><button data-n="auto">Auto</button><button data-n="0">Vysoká</button><button data-n="1">Stredná</button><button data-n="3">Nízka</button></div>
+    <p>Auto uberie z kvality samo, keď zariadenie nestíha.</p>
+    <h3>Plynulosť</h3>
+    <div class="seg" id="fpsl" role="group" aria-label="Plynulosť"><button data-n="0">Podľa displeja</button><button data-n="60">Do 60 FPS</button><button data-n="30">Do 30 FPS</button></div>
+    <p>Nižšia hodnota šetrí batériu.</p>
+    <label class="chk"><input type="checkbox" id="showfps"><span>Zobraziť počítadlo FPS</span></label>
+    <label class="chk"><input type="checkbox" id="calm"><span>Pokojný obraz bez otrasov</span></label>
+  </section>
+  <section id="s_acc">
+    <form id="who" hidden><label for="nick">Prezývka v tabuľke</label><div class="row"><input id="nick" maxlength="16" autocomplete="off"><button class="nav2">Uložiť</button></div><p id="nmsg" aria-live="polite"></p><h3>Výsledky</h3><p id="stat"></p><button type="button" class="nav2" id="logout">Odhlásiť</button></form>
+    <div id="noacc"><p id="nacc"></p><button type="button" class="nav2" id="tomenu">Prihlásiť sa</button></div>
+  </section>
   </div>
   <button class="go" id="setclose">Hotovo</button>
 </div></div>
@@ -236,7 +260,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), damp = (a, b, k, dt) => 
 const LANE = 2.4, TOP = 2.6, JUMP = 13, GRAV = 36, SEG = 30, NSEG = 7;
 
 // ---------- uloženie ----------
-const store = { coins: 0, best: 0, own: [0], fit: 0, mute: false, heroes: [0], hero: 0, foes: [0], foe: 0, up: {}, vol: {}, swipe: 100, calm: null, vib: true, day: null };
+const store = { coins: 0, best: 0, own: [0], fit: 0, mute: false, heroes: [0], hero: 0, foes: [0], foe: 0, up: {}, vol: {}, swipe: 100, calm: null, vib: true, day: null, count: true, gfx: 'auto', fps: 0, showfps: false };
 try { Object.assign(store, JSON.parse(localStorage.getItem('nufko') || '{}')); } catch {}
 let calm = typeof store.calm === 'boolean' ? store.calm : matchMedia('(prefers-reduced-motion: reduce)').matches;
 const save = () => { try { localStorage.setItem('nufko', JSON.stringify(store)); } catch {} };
@@ -974,6 +998,8 @@ const burst = (x, y, z, n, cs, pow = 1, s = 1) => { for (let i = 0; i < n; i++) 
 const rings = Array.from({ length: 6 }, () => { const m = mesh(new T.RingGeometry(.82, 1, 32), mat(T.MeshBasicMaterial, { transparent: true, depthWrite: false, side: T.DoubleSide, fog: false }), false); m.visible = false; m.renderOrder = 9; m.t = 0; scene.add(m); return m; }); let ri = 0;
 const ring = (x, y, z, size, c, flat) => { const m = rings[ri = (ri + 1) % 6]; m.t = .4; m.size = size; m.material.color.copy(col(c)); m.position.set(x, y, z); m.rotation.x = flat ? -Math.PI / 2 : 0; };
 
+if (![0, 1, 3].includes(store.gfx)) store.gfx = 'auto';
+if (![30, 60].includes(store.fps)) store.fps = 0;
 // ---------- automatická kvalita: keď klesnú FPS, uberie rozlíšenie a tiene, nie plynulosť ----------
 const DPR = Math.min(devicePixelRatio, small ? 1.75 : 2), TIER = [1, .82, .66, .5];
 let q = small && (navigator.hardwareConcurrency || 8) <= 4 ? 1 : 0, qLock = false, sceneShadow = true;
@@ -982,7 +1008,9 @@ const quality = n => { q = n; sceneShadow = n < 2; R.setPixelRatio(Math.max(.6, 
 // per = perióda displeja v ms, div = každá koľká obnova sa kreslí (1 = každá)
 const HZ = [30, 60, 90, 120, 144, 165, 240], snapMs = ms => { const f = HZ.find(f => Math.abs(ms * f / 1000 - 1) < .08); return f ? 1000 / f : ms; };
 let per = 1000 / 60, div = 1, avg = per, raw = per, err = 0, qWait = 1.5, slow0 = null, probe = [];
-const budget = () => Math.max(per, 1000 / 120) * div;
+// strop z nastavení: na 60 Hz displeji znamená 30 FPS každú druhú obnovu
+const every = () => Math.max(div, store.fps ? Math.ceil(1000 / per / store.fps - .1) : 1);
+const budget = () => Math.max(per, 1000 / 120) * every();
 const setPer = ms => { per = snapMs(ms); avg = budget(); raw = per; err = 0; };
 // Pred prvou snímkou sa zmeria displej bez kreslenia, takže výsledok neskreslí pomalá grafika
 const measure = ms => { probe.push(ms); if (probe.length < 16) return; setPer(probe.slice(4).sort((a, b) => a - b)[5]); probe = null; };
@@ -990,10 +1018,10 @@ const measure = ms => { probe.push(ms); if (probe.length < 16) return; setPer(pr
 const even = ms => { const k = Math.round(ms / per), o = k * per; if (!k || Math.abs(ms - o) > per * .22) return ms; err = clamp(err + ms - o, -per, per); const c = clamp(err * .1, -per * .02, per * .02); err -= c; return o + c; };
 // Keď zariadenie nestíha svoj displej: najprv ubrať kvalitu, potom kresliť pravidelne každú druhú obnovu
 const watch = ms => {
-  if (qLock) return; const b = budget(); avg += (Math.min(ms, b * 4) - avg) * (1 - Math.exp(-ms / 270)); if ((qWait -= ms / 1000) > 0 || avg < b * 1.25) return;
+  if (qLock || store.gfx !== 'auto') return; const b = budget(); avg += (Math.min(ms, b * 4) - avg) * (1 - Math.exp(-ms / 270)); if ((qWait -= ms / 1000) > 0 || avg < b * 1.25) return;
   if (q < 3) { slow0 ||= [avg, q]; quality(q + 1); size(); avg = b; qWait = 1.2; return; }
-  if (slow0 && avg > slow0[0] * .9) { quality(slow0[1]); size(); setPer(avg / div); }   // nižšia kvalita nepomohla: tempo obmedzuje systém (napr. šetrenie batérie), kvalitu vrátiť
-  else if (avg > b * 1.45 && b < 17) { div *= 2; quality(1); size(); avg = budget(); }
+  if (slow0 && avg > slow0[0] * .9) { quality(slow0[1]); size(); setPer(avg / every()); }   // nižšia kvalita nepomohla: tempo obmedzuje systém (napr. šetrenie batérie), kvalitu vrátiť
+  else if (avg > b * 1.45 && b < 17) { div = every() * 2; quality(1); size(); avg = budget(); }
   else return;
   slow0 = null; qWait = 2;
 };
@@ -1140,6 +1168,7 @@ addEventListener('keydown', e => {
   if (!$('tasks').hidden) { if (e.code === 'Escape') closeTasks(); return; }
   if (!$('set').hidden) { if (e.code === 'Escape') closeSet(); return; }
   if (!$('board').hidden) { if (e.code === 'Escape') closeBoard(); return; }   // tabuľka má vlastné ovládanie, dá sa v nej písať
+  if (e.target.tagName === 'INPUT') return;   // v menu sa píše prezývka
   if (e.code === 'Escape' || e.code === 'KeyP') return G.mode === 'run' ? pause() : G.mode === 'pause' ? resume() : 0;
   if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) return full();
   if (G.mode === 'run' && KEY[e.code]) { e.preventDefault(); if (!e.repeat) act(KEY[e.code]); }
@@ -1156,8 +1185,10 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (s
 
 const show = m => { if (m === 'menu' || (m === 'run' && G.mode !== 'pause' && G.mode !== 'chance')) stopMusic(); G.mode = m; $('menu').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('over').hidden = m !== 'over'; $('pbtn').hidden = m !== 'run'; $('gear').hidden = m !== 'menu'; $('chance').hidden = m !== 'chance'; if (document.activeElement) document.activeElement.blur(); };
 function start() { audio(); newDay(); dress0(); reset(); if (store.up.start) G.pw.shield = lasts('shield'); show('run'); say(foe.start, 1800); honk(); }
-function pause() { show('pause'); }
-function resume() { audio(); show('run'); }
+// po pauze sa odpočíta 3, 2, 1; hra dovtedy stojí a ďalšia pauza odpočítavanie zruší
+let left = 0;
+function pause() { left = 0; show('pause'); }
+function resume() { if (left > 0) { say('', 1); return pause(); } audio(); if (store.count === false) return show('run'); left = 3; $('pause').hidden = true; if (document.activeElement) document.activeElement.blur(); say('3', 700); }
 const menu = () => { reset(); G.speed = 0; tasksUI(); show('menu'); openTab('skin'); };
 const bank = () => { store.coins += G.coins; G.coins = 0; save(); };
 const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
@@ -1237,7 +1268,7 @@ const fullUI = () => {
 };
 $('full').hidden = !fsOk; $('full').onclick = () => { full(); $('full').blur(); };
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) D.addEventListener(n, fullUI);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.mode === 'run') pause(); AC?.suspend(); } else AC?.resume()?.catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.mode === 'run' || left > 0) pause(); AC?.suspend(); } else AC?.resume()?.catch(() => {}); });
 
 // ---------- online tabuľka ----------
 // Adresa servera z server/README.md (končí na /exec). Kým je prázdna, tabuľka je len v tomto zariadení.
@@ -1250,7 +1281,7 @@ if (!Array.isArray(store.queue)) store.queue = [];
 let kind = api ? 'best' : 'local', online = null;
 const call = async body => {
   const res = await fetch(api, { method: 'POST', body: JSON.stringify(body) }), data = await res.json();
-  if (data.error === 'neprihlaseny') { delete store.auth; save(); boardUI(); }
+  if (data.error === 'neprihlaseny') { delete store.auth; save(); boardUI(); google_(); }
   if (data.error) throw new Error(data.error);
   return data;
 };
@@ -1274,17 +1305,19 @@ const record = () => {
   const x = { score: s, dist: Math.floor(G.dist), coins: G.coins, time: Math.round(G.play * 10) / 10, at: Date.now() };
   store.runs.push({ s, at: x.at }); store.runs.sort((a, b) => b.s - a.s); store.runs.length = Math.min(store.runs.length, 20); save();
   if (!api || !web) return sentMsg('');
-  if (!store.auth) return sentMsg('Zadaj v nastaveniach prezývku a ďalšie behy sa zapíšu online.');
+  if (!store.auth) return sentMsg('Prihlás sa v menu a ďalšie behy sa zapíšu online.');
   store.queue.push(x); store.queue.splice(0, store.queue.length - 30); save(); sentMsg('Odosielam skóre…'); flush();
 };
 const row2 = (name, score, me) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = name; b.textContent = num(score); if (me) li.className = 'me'; li.append(a, b); return li; };
 // mená od iných hráčov sa vkladajú len ako text, nikdy ako HTML
 function boardUI() {
   const me = store.auth && store.auth.me;
-  $('login').hidden = !!me; $('who').hidden = !me; $('join').hidden = !api; if (!armed) $('logout').textContent = 'Odhlásiť'; $('kinds').hidden = !api; $('tolog').hidden = !!me || !api;
+  $('login').hidden = !!me || !api || !web; $('who').hidden = !me; $('noacc').hidden = !!me; $('me').hidden = !me; if (!armed) $('logout').textContent = 'Odhlásiť'; $('kinds').hidden = !api; $('tolog').hidden = !!me || !api || !web; $('tomenu').hidden = !api || !web || G.mode !== 'menu';
+  $('nacc').textContent = !api ? 'Online tabuľka ešte nie je zapnutá.' : !web ? 'Prihlásenie funguje len na webovej adrese hry.' : 'Nie si prihlásený. Prihlásiš sa v hlavnom menu.';
   if (me && document.activeElement !== $('nick')) $('nick').value = me.name;
+  if (me) { const on = navigator.onLine !== false; $('me').className = on ? '' : 'off'; $('me').children[1].textContent = me.name; $('me').children[2].textContent = on ? 'prihlásený' : 'bez internetu'; }
   if (me) $('stat').textContent = `Najlepší beh ${num(me.best)} · spolu ${num(me.total)} · behov ${num(me.runs)}`;
-  $('lmsg').textContent = !api ? 'Online tabuľka ešte nie je zapnutá.' : !web && !me ? 'Prihlásenie cez Google funguje len na webovej adrese hry.' : '';
+  $('lmsg').textContent = '';
   for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.k === kind);
   $('kinds').children[1].hidden = !(online && online.week);   // staršia verzia servera týždeň neposiela
   if (kind === 'week' && online === false) kind = 'best';
@@ -1303,12 +1336,12 @@ const signed = async res => {
   try { const d = await call({ a: 'login', credential: res.credential }); store.auth = { token: d.token, me: d.me }; save(); boardUI(); flush(); load(); }
   catch { $('lmsg').textContent = 'Prihlásenie sa nepodarilo. Skús to znova.'; }
 };
-// knižnica Googlu sa načíta až pri otvorení nastavení, samotná hra ostáva offline
+// knižnica Googlu sa načíta len neprihlásenému hráčovi; bez internetu ostane iba prezývka
 const google_ = () => {
   if (gsi || !api || !web || store.auth) return; gsi = true;
   const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-  s.onload = () => { google.accounts.id.initialize({ client_id: CLIENT_ID, callback: signed }); google.accounts.id.renderButton($('gbtn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'sk' }); };
-  s.onerror = () => { gsi = false; s.remove(); $('lmsg').textContent = 'Google prihlásenie sa nenačítalo.'; };
+  s.onload = () => { google.accounts.id.initialize({ client_id: CLIENT_ID, callback: signed }); google.accounts.id.renderButton($('gbtn'), { type: 'icon', theme: 'outline', size: 'large', shape: 'circle', locale: 'sk' }); };
+  s.onerror = () => { gsi = false; s.remove(); };
   document.head.append(s);
 };
 const openBoard = () => { $('board').hidden = false; boardUI(); flush(); load(); $('bclose').focus(); };
@@ -1328,11 +1361,11 @@ $('join').onsubmit = async e => {
   catch (err) { $('lmsg').textContent = why[err.message] || 'Nepodarilo sa spojiť so serverom.'; }
 };
 $('who').onsubmit = async e => {
-  e.preventDefault(); $('nick').blur();
-  try { const d = await call({ a: 'name', token: store.auth.token, name: $('nick').value }); store.auth.me = d.me; save(); load(); }
-  catch (err) { $('lmsg').textContent = why[err.message] || 'Prezývku sa nepodarilo uložiť.'; }
+  e.preventDefault(); $('nick').blur(); $('nmsg').textContent = '';
+  try { const d = await call({ a: 'name', token: store.auth.token, name: $('nick').value }); store.auth.me = d.me; save(); $('nmsg').textContent = 'Uložené.'; load(); }
+  catch (err) { $('nmsg').textContent = why[err.message] || 'Prezývku sa nepodarilo uložiť.'; }
 };
-addEventListener('online', flush);
+addEventListener('online', () => { google_(); boardUI(); flush(); }); addEventListener('offline', () => boardUI());
 
 // ---------- aplikácia na ploche ----------
 // sw.js drží hru v zariadení; novú verziu stiahne až po ťuknutí na Aktualizovať
@@ -1371,16 +1404,30 @@ $('mix').oninput = e => {
 };
 $('mix').onchange = e => { save(); play(e.target.dataset.k); };   // po pustení posuvníka zaznie ukážka
 $('mixdef').onclick = () => { store.vol = {}; save(); setMaster(); mixUI(); };
-const gameUI = () => { $('swipe').value = store.swipe; $('swipe').nextElementSibling.textContent = $('swipe').value + ' %'; $('calm').checked = calm; $('vib').checked = store.vib !== false; };
+const gameUI = () => { $('swipe').value = store.swipe; $('swipe').nextElementSibling.textContent = $('swipe').value + ' %'; $('calm').checked = calm; $('vib').checked = store.vib !== false; $('count').checked = store.count !== false; $('showfps').checked = !!store.showfps; $('fps').hidden = !store.showfps;
+  for (const [id, v] of [['gfx', store.gfx], ['fpsl', store.fps]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.n === String(v));
+};
+$('gfx').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = b.dataset.n; store.gfx = n === 'auto' ? n : +n; if (n !== 'auto') { div = 1; quality(+n); size(); } avg = budget(); qWait = 1.5; slow0 = null; dirty = true; save(); gameUI(); };
+$('fpsl').onclick = e => { const b = e.target.closest('button'); if (!b) return; store.fps = +b.dataset.n; avg = budget(); err = 0; qWait = 1.5; save(); gameUI(); };
+$('showfps').onchange = () => { store.showfps = $('showfps').checked; $('fps').textContent = ''; save(); gameUI(); };
+$('count').onchange = () => { store.count = $('count').checked; save(); };
+$('ver').textContent = 'Verzia hry ' + (document.documentElement.dataset.v || '');
 $('vibl').hidden = !navigator.vibrate;
 $('vib').onchange = () => { store.vib = $('vib').checked; save(); buzz(40); };
 $('swipe').oninput = () => { store.swipe = +$('swipe').value; gameUI(); };
 $('swipe').onchange = save;
 $('calm').onchange = () => { store.calm = calm = $('calm').checked; save(); };
-const openSet = () => { audio(); armed = false; $('set').hidden = false; mixUI(); gameUI(); appUI(); boardUI(); google_(); $('setclose').focus(); };
+let sec = 'game';
+const section = k => { sec = k; for (const b of $('stabs').children) { const on = b.dataset.s === k; b.setAttribute('aria-pressed', on); $('s_' + b.dataset.s).hidden = !on; } $('set').querySelector('.body').scrollTop = 0; if (k !== 'sound') demo = false; };
+$('stabs').onclick = e => { const b = e.target.closest('button'); if (b) section(b.dataset.s); };
+const openSet = () => { audio(); armed = false; $('nmsg').textContent = ''; section(sec); $('set').hidden = false; mixUI(); gameUI(); appUI(); boardUI(); $('setclose').focus(); };
 const closeSet = () => { demo = false; $('set').hidden = true; if (document.activeElement) document.activeElement.blur(); };
-$('gear').onclick = $('set2').onclick = openSet; $('setclose').onclick = closeSet;
-$('tolog').onclick = () => { closeBoard(); openSet(); };
+$('gear').onclick = $('set2').onclick = () => openSet(); $('setclose').onclick = closeSet;
+// prihlásenie je len v hlavnom menu
+const toLogin = () => { if (G.mode !== 'menu') menu(); $('jname').focus(); };
+$('tolog').onclick = () => { closeBoard(); toLogin(); };
+$('tomenu').onclick = () => { closeSet(); toLogin(); };
+gameUI(); boardUI(); google_();
 
 // ---------- aktualizácie ----------
 // Pri každej zmene hry treba zvýšiť data-v v značke <html>. Stránka sa nikdy neobnoví sama:
@@ -1514,7 +1561,7 @@ const step = dt => {
 // ---------- vykreslenie ----------
 const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); dirty = true; };
 let dirty = true;
-addEventListener('resize', size); quality(q); size();
+addEventListener('resize', size); quality(store.gfx === 'auto' ? q : store.gfx); size();
 const look = new T.Vector3(0, 1.9, -4); let yaw = Math.PI, gz = 9, uiKey = '', lastD = 0, zone = '0-0', hudT = 0, squash = 0, wasAir = false, foot = 0, fov = 58;
 cam.position.set(0, 2.3, 5.2); let stand = 0, sideW = 0;
 const draw = dt => {
@@ -1626,7 +1673,7 @@ const draw = dt => {
 // Fyzika beží v malých krokoch, takže náraz ani skok nezávisia od FPS
 const tick = dt => {
   music();
-  if (G.mode === 'pause') { if (dirty) { dirty = false; draw(0); } return; }
+  if (G.mode === 'pause') { if (left > 0) { const n = Math.ceil(left); left -= dt / .6; if (left <= 0) { left = 0; say('Bež!', 600); show('run'); } else if (Math.ceil(left) < n) say(String(Math.ceil(left)), 700); } if (dirty) { dirty = false; draw(0); } return; }
   dirty = true; G.t += dt;
   if (G.mode === 'run') { const n = Math.ceil(dt * 100); for (let i = 0; i < n && G.mode === 'run'; i++) step(dt / n); }
   else if (G.mode === 'dying' && (G.dead -= dt) <= 0) { if (!offer()) finish(); }
@@ -1639,14 +1686,15 @@ const tick = dt => {
   for (const k in TYPES) for (const g of TYPES[k].g) w.add(mesh(g)); w.add(mesh(sea, WATER));
   const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); scene.add(w); mood(0); R.setSize(64, 64, false); R.render(scene, cam); scene.remove(w); hid.forEach(o => o.visible = false); size();
 }
-let last = 0, lastRaf = 0;
+let last = 0, lastRaf = 0, frames = 0, fpsAt = 0;
 const loop = t => {
   requestAnimationFrame(loop); const gap = t - lastRaf, ms = t - last; lastRaf = t;
   if (ms > 250) { last = t; err = 0; return tick(.1); }   // návrat z pozadia
   if (probe) { last = t; return measure(gap); }
   raw += (gap - raw) * .04; if (raw < per * .8) { setPer(raw); slow0 = null; qWait = 1; }   // displej zrýchlil
-  if (div > 1 && ms < per * (div - .5)) return;
-  last = t; if (G.mode !== 'pause') watch(ms); tick(Math.min(.1, even(ms) / 1000));
+  const d = every(); if (d > 1 && ms < per * (d - .5)) return;
+  last = t; if (store.showfps) { frames++; if (t - fpsAt > 500) { $('fps').textContent = Math.round(frames * 1000 / (t - fpsAt)) + ' FPS'; frames = 0; fpsAt = t; } }
+  if (G.mode !== 'pause') watch(ms); tick(Math.min(.1, even(ms) / 1000));
 };
 menu(); tick(0); requestAnimationFrame(t => { last = lastRaf = t; requestAnimationFrame(loop); });
 window.nufko = { G, act, start, step, tick, R, segs, items: () => items, bonus: k => { bonus = { k, x: G.x, z: -4 }; }, wear, FITS, zone: z => { segNo = z * 11; segs.forEach(dress); }, turn: () => turn, world: () => world, q: n => { qLock = true; quality(n); size(); }, tier: () => q, pace: () => ({ hz: +(1000 / per).toFixed(1), div, q }) };   // na testovanie
