@@ -3,6 +3,10 @@
 const CLIENT_ID = '27503217334-7phnjr0egnor0hboq403vnuljc7nr1fv.apps.googleusercontent.com';
 const HEAD = ['id', 'prezyvka', 'najlepsi', 'spolu', 'behy', 'token', 'token_do', 'posledny'];
 const SESSION_DAYS = 90;
+const MAX_PLAYERS = 5000;
+
+// Na kontrolu v editore: stlač Run. V zázname sa má ukázať {"best":[...],"total":[...]}.
+function kontrola() { console.log(JSON.stringify(top())); }
 
 function doPost(e) {
   try {
@@ -11,6 +15,7 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
+      if (q.a === 'join') return out(join(q.name));
       if (q.a === 'login') return out(login(q.credential));
       if (q.a === 'name') return out(rename(q.token, q.name));
       if (q.a === 'run') return out(run(q.token, q.run));
@@ -51,17 +56,34 @@ function login(credential) {
     sheet().appendRow([id, clean(info.given_name), 0, 0, 0, '', 0, 0]);
     r = rows().find(x => x.id === id);
   }
+  return session(r, SESSION_DAYS);
+}
+function session(r, days) {
   const token = Utilities.getUuid() + Utilities.getUuid();
   r.token = hash(token);
-  r.token_do = Date.now() + SESSION_DAYS * 864e5;
+  r.token_do = Date.now() + days * 864e5;
   write(r);
   return { token: token, me: profile(r) };
+}
+const taken = (name, row) => rows().some(r => r.row !== row && String(r.prezyvka).toLowerCase() === name.toLowerCase());
+
+// Prihlásenie len prezývkou. Kľúč ostáva v prehliadači hráča, preto platí dlho.
+function join(name) {
+  if (!String(name || '').trim()) return { error: 'prazdna prezyvka' };
+  const n = clean(name), all = rows();
+  if (taken(n, 0)) return { error: 'obsadena prezyvka' };
+  if (all.length >= MAX_PLAYERS) return { error: 'tabulka je plna' };
+  const id = 'host:' + Utilities.getUuid();
+  sheet().appendRow([id, n, 0, 0, 0, '', 0, 0]);
+  return session(rows().find(r => r.id === id), 3650);
 }
 
 function rename(token, name) {
   const r = me(token);
   if (!r) return { error: 'neprihlaseny' };
-  r.prezyvka = clean(name);
+  const n = clean(name);
+  if (taken(n, r.row)) return { error: 'obsadena prezyvka' };
+  r.prezyvka = n;
   write(r);
   return { me: profile(r) };
 }
