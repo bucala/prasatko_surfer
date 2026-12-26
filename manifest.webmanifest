@@ -1,0 +1,19 @@
+{
+  "name": "Ňufko: Sakura beh",
+  "short_name": "Ňufko",
+  "description": "Behaj s prasiatkom Ňufkom kvitnúcou krajinou.",
+  "lang": "sk",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#ffc9d8",
+  "theme_color": "#ffc9d8",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

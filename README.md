@@ -96,7 +96,7 @@ stateDiagram-v2
 <a id="krajiny"></a>
 ## 🗺️ Krajiny
 
-Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko ju zabehne sám a okolo rohu nie sú žiadne prekážky.
+Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko ju zabehne sám, hra v nej na chvíľu spomalí a okolo rohu nie sú žiadne prekážky.
 
 <div align="center">
 <img src="docs/odbocka.gif" width="560" alt="Animácia: Ňufko odbočí doprava zo sakurovej krajiny do jesenných javorových hôr">
@@ -106,10 +106,12 @@ Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko j
 flowchart LR
     A["🌸 Sakurová krajina"] -- "1 min, vpravo" --> B["🍁 Javorové hory"]
     B -- "1 min, vľavo" --> C["❄️ Snehové kráľovstvo"]
-    C -- "1 min, vpravo" --> A
+    C -- "1 min, vpravo" --> D["🏮 Mesto lampiónov"]
+    D -- "1 min, vľavo" --> A
     style A fill:#ffc9d8,stroke:#c2476f,color:#4a1736
     style B fill:#f6b04a,stroke:#a8481c,color:#4a1736
     style C fill:#dcebfa,stroke:#4f7fb5,color:#4a1736
+    style D fill:#4a4478,stroke:#ffb547,color:#fff
 ```
 
 <table>
@@ -119,7 +121,10 @@ flowchart LR
 </tr>
 <tr>
 <td width="50%"><img src="docs/sakura.jpg" alt="Sakurová krajina cez deň"><br><b>🌸 Sakurová krajina</b><br>sad, lampiónové mestečko, jazerné záhrady a bambusový háj</td>
-<td width="50%"><img src="docs/noc.jpg" alt="Lampiónové mestečko v noci so stánkami a lampiónmi"><br><b>🌙 Deň, západ slnka a noc</b><br>striedajú sa počas behu vo všetkých krajinách</td>
+<td width="50%"><img src="docs/noc.jpg" alt="Lampiónové mestečko v noci so stánkami a lampiónmi"><br><b>🌙 Deň, západ slnka a noc</b><br>striedajú sa počas behu, v Meste lampiónov je vždy noc</td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/mesto-lampionov.jpg" alt="Nočná ulica s rozsvietenými oknami, neónmi a lampiónmi nad cestou"><br><b>🏮 Mesto lampiónov</b><br>nočné ulice s neónmi, slávnosť svetiel so stánkami a chrám s vlastnou hudbou</td>
 </tr>
 </table>
 
@@ -176,11 +181,20 @@ Za nazbierané kvety kúpiš v menu aj toto:
 
 ## 🎚️ Nastavenia
 
-Otvoríš ich ikonou posuvníkov v menu alebo z pauzy. Nájdeš tam prihlásenie, celkovú hlasitosť, hudbu a samostatný posuvník pre každý z 18 zvukov.
+Otvoríš ich ikonou posuvníkov v menu alebo z pauzy: prihlásenie a prezývka, citlivosť ťahu, vibrácie, pokojný obraz, celková hlasitosť, hudba a samostatný posuvník pre každý z 18 zvukov.
+
+## 🎯 Denné úlohy a druhá šanca
+
+- **Denné úlohy:** každý deň tri nové, za splnenie dostaneš kvety.
+- **Druhá šanca:** raz za beh môžeš po náraze pokračovať. Cena rastie s prejdenou vzdialenosťou a platí sa z uložených kvetov.
+
+## 📲 Hra na ploche
+
+Na [webovej adrese hry](https://bucala.github.io/prasatko_surfer/) si ju v Nastaveniach pridáš na plochu. Potom ide aj bez internetu. Na iPhone to spravíš v Safari cez **Zdieľať → Pridať na plochu**; hra na ploche tam má vlastné uloženie, takže začína od nuly.
 
 ## 🏆 Online tabuľka
 
-Hráč v **Nastaveniach** napíše prezývku (alebo sa prihlási cez Google). Pod tlačidlom **Tabuľka bodov** potom uvidí poradie za celú históriu: najlepší beh aj súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Bez spojenia so serverom ostávajú viditeľné behy v tvojom zariadení.
+Hráč v **Nastaveniach** napíše prezývku (alebo sa prihlási cez Google). Pod tlačidlom **Tabuľka bodov** potom uvidí najlepšie behy za celú históriu aj za tento týždeň a súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Bez spojenia so serverom ostávajú viditeľné behy v tvojom zariadení.
 
 ## ⚙️ Pod kapotou
 
@@ -209,6 +223,7 @@ flowchart TD
 | Súbor | Obsah |
 | :-- | :-- |
 | [`index.html`](index.html) | celá hra: grafika, logika, zvuk, knižnica aj písmo |
+| [`sw.js`](sw.js), [`manifest.webmanifest`](manifest.webmanifest), [`icons/`](icons) | hra na ploche a bez internetu, na samotné hranie netreba |
 | [`docs/`](docs) | obrázky pre toto README, hra ich nepotrebuje |
 | [`LICENSE`](LICENSE) | licencia MIT |
 
