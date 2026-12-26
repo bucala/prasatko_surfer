@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sk" data-v="9" data-min="8">
+<html lang="sk" data-v="10" data-min="8">
 <head>
 <meta charset="utf-8">
 <title>Ňufko: Sakura beh</title>
@@ -264,6 +264,9 @@ const LANE = 2.4, TOP = 2.6, JUMP = 13, GRAV = 36, SEG = 30, NSEG = 7;
 const store = { coins: 0, best: 0, own: [0], fit: 0, mute: false, heroes: [0], hero: 0, foes: [0], foe: 0, up: {}, vol: {}, swipe: 100, calm: null, vib: true, day: null, count: true, gfx: 'auto', fps: 0, showfps: false };
 try { Object.assign(store, JSON.parse(localStorage.getItem('nufko') || '{}')); } catch {}
 let calm = typeof store.calm === 'boolean' ? store.calm : matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Osobný rekord sa len zvyšuje: vynulovanie spoločnej tabuľky ho hráčovi nezmaže
+const keepBest = me => { store.best = Math.max(+store.best || 0, +me.best || 0, +me.rec || 0); store.auth.me = me; };
+if (store.auth && store.auth.me) keepBest(store.auth.me);
 const save = () => { try { localStorage.setItem('nufko', JSON.stringify(store)); } catch {} };
 
 // ---------- scéna ----------
@@ -1342,7 +1345,7 @@ const flush = async () => {
   if (sending || !api || !store.auth) return; sending = true;
   try {
     while (store.queue.length && store.auth) {
-      try { const d = await call({ a: 'run', token: store.auth.token, run: store.queue[0] }); if (store.auth) store.auth.me = d.me; }
+      try { const d = await call({ a: 'run', token: store.auth.token, run: store.queue[0] }); if (store.auth) keepBest(d.me); }
       catch (e) { if (e.message !== 'neplatny beh') throw e; }
       store.queue.shift(); save();
     }
@@ -1366,7 +1369,8 @@ function boardUI() {
   $('nacc').textContent = !api ? 'Online tabuľka ešte nie je zapnutá.' : !web ? 'Prihlásenie funguje len na webovej adrese hry.' : 'Nie si prihlásený. Prihlásiš sa v hlavnom menu.';
   if (me && document.activeElement !== $('nick')) $('nick').value = me.name;
   if (me) { const on = navigator.onLine !== false; $('me').className = on ? '' : 'off'; $('me').children[1].textContent = me.name; $('me').children[2].textContent = on ? 'prihlásený' : 'bez internetu'; }
-  if (me) $('stat').textContent = `Najlepší beh ${num(me.best)} · spolu ${num(me.total)} · behov ${num(me.runs)}`;
+  if (me) $('stat').textContent = `Osobný rekord ${num(+store.best || 0)} · spolu ${num(me.total)} · behov ${num(me.runs)}`;
+  if (G.mode === 'menu' && $('score').lastChild) $('score').lastChild.textContent = ' ' + num(+store.best || 0);
   $('lmsg').textContent = '';
   for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.k === kind);
   $('kinds').children[1].hidden = !(online && online.week);   // staršia verzia servera týždeň neposiela
@@ -1377,13 +1381,13 @@ function boardUI() {
 }
 const load = async () => {
   if (!api) return; online = null; boardUI();
-  try { const d = await call({ a: 'top', token: store.auth && store.auth.token }); online = { best: d.best, total: d.total, week: d.week }; if (store.auth && d.best.length < 20 && !d.best.some(x => x.me)) { Object.assign(store.auth.me, { best: 0, total: 0, runs: 0 }); save(); } if (kind === 'week' && !d.week) kind = 'best'; } catch { online = false; }
+  try { const d = await call({ a: 'top', token: store.auth && store.auth.token }); online = { best: d.best, total: d.total, week: d.week }; if (kind === 'week' && !d.week) kind = 'best'; } catch { online = false; }
   if (!online) online = false; boardUI();
 };
 let gsi = false;
 const signed = async res => {
   $('lmsg').textContent = 'Prihlasujem…';
-  try { const d = await call({ a: 'login', credential: res.credential }); store.auth = { token: d.token, me: d.me }; save(); boardUI(); flush(); load(); }
+  try { const d = await call({ a: 'login', credential: res.credential }); store.auth = { token: d.token, me: d.me }; keepBest(d.me); save(); boardUI(); flush(); load(); }
   catch { $('lmsg').textContent = 'Prihlásenie sa nepodarilo. Skús to znova.'; }
 };
 // knižnica Googlu sa načíta len neprihlásenému hráčovi; bez internetu ostane iba prezývka
@@ -1407,12 +1411,12 @@ const why = { 'obsadena prezyvka': 'Táto prezývka je obsadená.', 'tabulka je 
 $('join').onsubmit = async e => {
   e.preventDefault(); const name = $('jname').value.trim(); if (!name) return $('jname').focus();
   $('jname').blur(); $('lmsg').textContent = 'Prihlasujem…';
-  try { const d = await call({ a: 'join', name }); store.auth = { token: d.token, me: d.me, guest: true }; save(); boardUI(); load(); }
+  try { const d = await call({ a: 'join', name }); store.auth = { token: d.token, me: d.me, guest: true }; keepBest(d.me); save(); boardUI(); load(); }
   catch (err) { $('lmsg').textContent = why[err.message] || 'Nepodarilo sa spojiť so serverom.'; }
 };
 $('who').onsubmit = async e => {
   e.preventDefault(); $('nick').blur(); $('nmsg').textContent = '';
-  try { const d = await call({ a: 'name', token: store.auth.token, name: $('nick').value }); store.auth.me = d.me; save(); $('nmsg').textContent = 'Uložené.'; load(); }
+  try { const d = await call({ a: 'name', token: store.auth.token, name: $('nick').value }); keepBest(d.me); save(); $('nmsg').textContent = 'Uložené.'; load(); }
   catch (err) { $('nmsg').textContent = why[err.message] || 'Prezývku sa nepodarilo uložiť.'; }
 };
 addEventListener('online', () => { google_(); boardUI(); flush(); }); addEventListener('offline', () => boardUI());
