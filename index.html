@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sk" data-v="5">
+<html lang="sk" data-v="6">
 <head>
 <meta charset="utf-8">
 <title>Ňufko: Sakura beh</title>
@@ -1397,10 +1397,11 @@ const MIX = [
 if (!store.vol || typeof store.vol !== 'object' || Array.isArray(store.vol)) store.vol = {};
 $('mix').innerHTML = MIX.map(([h, m]) => `<h3>${h}</h3>` + Object.entries(m).map(([k, n]) => `<label><span>${n}</span><input type="range" min="0" max="${k === 'master' ? 100 : 150}" step="5" data-k="${k}"><output></output></label>`).join('')).join('');
 const mixUI = () => { for (const i of $('mix').querySelectorAll('input')) { i.value = Math.round(level(i.dataset.k) * 100); i.nextElementSibling.textContent = i.value + ' %'; } };
+let demoT = 0;
 $('mix').oninput = e => {
   const k = e.target.dataset.k; store.vol[k] = +e.target.value; e.target.nextElementSibling.textContent = e.target.value + ' %'; audio();
   if (k === 'master' && store.mute) { store.mute = false; muteUI(); }
-  setMaster(); if (k === 'master' || k === 'music') demo = true;
+  setMaster(); if (k === 'master' || k === 'music') { demo = true; clearTimeout(demoT); demoT = setTimeout(() => demo = false, 2500); }   // ukážka hudby sama stíchne
 };
 $('mix').onchange = e => { save(); play(e.target.dataset.k); };   // po pustení posuvníka zaznie ukážka
 $('mixdef').onclick = () => { store.vol = {}; save(); setMaster(); mixUI(); };
