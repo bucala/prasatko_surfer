@@ -170,11 +170,17 @@ Za nazbierané kvety kúpiš v menu aj toto:
 | 🕷️ Naháňači (namiesto husi) | Pavúk 🌼 3 300 → Zajac 🌼 3 400 → Korytnačka 🌼 6 700, odomykajú sa postupne |
 | ⚡ Vylepšenia | Magnet, Bublina, Skóre ×2 a Šarkan vydržia dlhšie (3 úrovne: 🌼 270, 850, 2 000) · Štít na štart 🌼 1 700 |
 
-**Rýchlosť rastie stále.** Po približne 2 600 m už pomalšie, ale bez stropu, a medzi prekážkami pritom pribúda miesta.
+**Rýchlosť rastie stále.** Po približne 2 600 m už pomalšie, ale bez stropu. Namiesto toho sa trať zhusťuje: prekážky prichádzajú čoraz rýchlejšie po sebe, no vždy je kadiaľ prejsť.
+
+**Život berie len čelný náraz.** Keď sa prekážky dotkneš zboku, nič sa nestane, vozík ťa len vráti do tvojho pruhu.
+
+## 🎚️ Nastavenia
+
+Otvoríš ich ikonou posuvníkov v menu alebo z pauzy. Nájdeš tam prihlásenie, celkovú hlasitosť, hudbu a samostatný posuvník pre každý z 18 zvukov.
 
 ## 🏆 Online tabuľka
 
-V menu pod tlačidlom **Tabuľka a prihlásenie** hráč napíše prezývku (alebo sa prihlási cez Google) a uvidí poradie za celú históriu: najlepší beh aj súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Bez spojenia so serverom ostávajú viditeľné behy v tvojom zariadení.
+Hráč v **Nastaveniach** napíše prezývku (alebo sa prihlási cez Google). Pod tlačidlom **Tabuľka bodov** potom uvidí poradie za celú históriu: najlepší beh aj súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Bez spojenia so serverom ostávajú viditeľné behy v tvojom zariadení.
 
 ## ⚙️ Pod kapotou
 
