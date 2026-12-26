@@ -69,7 +69,8 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 #gbtn{display:flex;justify-content:center}
 #who label{font-size:14px}
 #who .row{margin:4px 0}
-#nick{flex:1;min-width:0;font:inherit;font-size:17px;padding:6px 10px;border-radius:10px;border:2px solid var(--pink)}
+#join .row{margin:4px 0}
+#nick,#jname{flex:1;min-width:0;font:inherit;font-size:17px;padding:6px 10px;border-radius:10px;border:2px solid var(--pink)}
 .nav2{background:var(--pink);border-radius:10px;padding:6px 12px}
 .link{background:none;text-decoration:underline;font-size:14px;padding:2px}
 .seg{display:flex;gap:5px;margin:10px 0 6px}
@@ -123,7 +124,7 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 </div>
 <div class="ov" id="board" hidden><div class="panel" role="dialog" aria-label="Tabuľka bodov">
   <h2>Tabuľka bodov</h2>
-  <div id="login"><div id="gbtn"></div><p id="lmsg"></p></div>
+  <div id="login"><form id="join" hidden><div class="row"><input id="jname" maxlength="16" autocomplete="nickname" placeholder="Tvoja prezývka" aria-label="Prezývka"><button class="nav2">Hrať online</button></div><p>alebo cez Google, ak chceš skóre aj v inom zariadení</p></form><div id="gbtn"></div><p id="lmsg"></p></div>
   <form id="who" hidden><label for="nick">Prezývka v tabuľke</label><div class="row"><input id="nick" maxlength="16" autocomplete="off"><button class="nav2">Uložiť</button></div><p id="stat"></p><button type="button" class="link" id="logout">Odhlásiť</button></form>
   <div class="seg" id="kinds" role="group" aria-label="Poradie"><button data-k="best">Najlepší beh</button><button data-k="total">Spolu</button><button data-k="local">Toto zariadenie</button></div>
   <ol id="list"></ol><p id="bmsg"></p>
@@ -1084,7 +1085,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && G.m
 
 // ---------- online tabuľka ----------
 // Adresa servera z server/README.md (končí na /exec). Kým je prázdna, tabuľka je len v tomto zariadení.
-const API = '';
+const API = 'https://script.google.com/macros/s/AKfycby_WT0yhVJz8qahg8_u1uWHjhCFn_QvI2cmNzgcup_fC_Qn17MvbFOa0fVdCAgVgaXY/exec';
 const api = window.NUFKO_API || API;
 const CLIENT_ID = '27503217334-7phnjr0egnor0hboq403vnuljc7nr1fv.apps.googleusercontent.com';
 const web = /^https?:$/.test(location.protocol);
@@ -1117,7 +1118,7 @@ const record = () => {
   const x = { score: s, dist: Math.floor(G.dist), coins: G.coins, time: Math.round(G.play * 10) / 10, at: Date.now() };
   store.runs.push({ s, at: x.at }); store.runs.sort((a, b) => b.s - a.s); store.runs.length = Math.min(store.runs.length, 20); save();
   if (!api || !web) return sentMsg('');
-  if (!store.auth) return sentMsg('Prihlás sa v tabuľke a ďalšie behy sa zapíšu online.');
+  if (!store.auth) return sentMsg('Zadaj v tabuľke prezývku a ďalšie behy sa zapíšu online.');
   store.queue.push(x); store.queue.splice(0, store.queue.length - 30); save(); sentMsg('Odosielam skóre…'); flush();
 };
 const row2 = (name, score, me) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = name; b.textContent = num(score); if (me) li.className = 'me'; li.append(a, b); return li; };
@@ -1125,10 +1126,10 @@ const row2 = (name, score, me) => { const li = document.createElement('li'), a =
 function boardUI() {
   if ($('board').hidden) return;
   const me = store.auth && store.auth.me;
-  $('login').hidden = !!me; $('who').hidden = !me; $('kinds').hidden = !api;
+  $('login').hidden = !!me; $('who').hidden = !me; $('join').hidden = !api; if (!armed) $('logout').textContent = 'Odhlásiť'; $('kinds').hidden = !api;
   if (me && document.activeElement !== $('nick')) $('nick').value = me.name;
   if (me) $('stat').textContent = `Najlepší beh ${num(me.best)} · spolu ${num(me.total)} · behov ${num(me.runs)}`;
-  $('lmsg').textContent = !api ? 'Online tabuľka ešte nie je zapnutá. Nižšie sú tvoje najlepšie behy v tomto zariadení.' : !web ? 'Prihlásenie funguje len na webovej adrese hry.' : '';
+  $('lmsg').textContent = !api ? 'Online tabuľka ešte nie je zapnutá. Nižšie sú tvoje najlepšie behy v tomto zariadení.' : !web ? 'Prihlásenie cez Google funguje len na webovej adrese hry.' : '';
   for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.k === kind);
   const rows = kind === 'local' ? store.runs.map(x => row2(new Date(x.at).toLocaleDateString('sk-SK'), x.s)) : (online ? online[kind] : []).map(x => row2(x.name, x.score, x.me));
   $('list').replaceChildren(...rows);
@@ -1153,15 +1154,26 @@ const google_ = () => {
   s.onerror = () => { gsi = false; s.remove(); $('lmsg').textContent = 'Google prihlásenie sa nenačítalo.'; };
   document.head.append(s);
 };
-const openBoard = () => { $('board').hidden = false; boardUI(); google_(); flush(); load(); $('bclose').focus(); };
+const openBoard = () => { armed = false; $('board').hidden = false; boardUI(); google_(); flush(); load(); $('bclose').focus(); };
 function closeBoard() { $('board').hidden = true; if (document.activeElement) document.activeElement.blur(); }
 $('rank').onclick = $('rank2').onclick = openBoard; $('bclose').onclick = closeBoard;
 $('kinds').onclick = e => { const b = e.target.closest('button'); if (b) { kind = b.dataset.k; boardUI(); } };
-$('logout').onclick = () => { delete store.auth; store.queue = []; save(); try { google.accounts.id.disableAutoSelect(); } catch {} boardUI(); google_(); load(); };
+// prezývka bez Google sa po odhlásení nedá získať späť, preto treba ťuknúť dvakrát
+let armed = false;
+$('logout').onclick = () => {
+  if (store.auth.guest && !armed) { armed = true; $('logout').textContent = 'Naozaj? Prezývka sa nedá obnoviť'; return; }
+  armed = false; delete store.auth; store.queue = []; save(); try { google.accounts.id.disableAutoSelect(); } catch {} boardUI(); google_(); load(); };
+const why = { 'obsadena prezyvka': 'Táto prezývka je obsadená.', 'tabulka je plna': 'Tabuľka je plná.' };
+$('join').onsubmit = async e => {
+  e.preventDefault(); const name = $('jname').value.trim(); if (!name) return $('jname').focus();
+  $('jname').blur(); $('lmsg').textContent = 'Prihlasujem…';
+  try { const d = await call({ a: 'join', name }); store.auth = { token: d.token, me: d.me, guest: true }; save(); boardUI(); load(); }
+  catch (err) { $('lmsg').textContent = why[err.message] || 'Nepodarilo sa spojiť so serverom.'; }
+};
 $('who').onsubmit = async e => {
   e.preventDefault(); $('nick').blur();
   try { const d = await call({ a: 'name', token: store.auth.token, name: $('nick').value }); store.auth.me = d.me; save(); load(); }
-  catch { $('bmsg').textContent = 'Prezývku sa nepodarilo uložiť.'; }
+  catch (err) { $('bmsg').textContent = why[err.message] || 'Prezývku sa nepodarilo uložiť.'; }
 };
 addEventListener('online', flush);
 

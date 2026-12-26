@@ -174,7 +174,7 @@ Za nazbierané kvety kúpiš v menu aj toto:
 
 ## 🏆 Online tabuľka
 
-V menu pod tlačidlom **Tabuľka a prihlásenie** sa hráč prihlási cez Google, zvolí si prezývku a uvidí poradie za celú históriu: najlepší beh aj súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Kým server nie je nasadený, tabuľka ukazuje behy v tvojom zariadení.
+V menu pod tlačidlom **Tabuľka a prihlásenie** hráč napíše prezývku (alebo sa prihlási cez Google) a uvidí poradie za celú históriu: najlepší beh aj súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Bez spojenia so serverom ostávajú viditeľné behy v tvojom zariadení.
 
 ## ⚙️ Pod kapotou
 

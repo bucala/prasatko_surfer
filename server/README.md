@@ -9,9 +9,13 @@ Hra funguje aj bez servera (tabuľka potom ukazuje len behy v tomto zariadení).
    - Spustiť ako: **Ja**
    - Prístup: **Ktokoľvek**
 4. Potvrď oprávnenia a skopíruj adresu, ktorá končí na `/exec`.
-5. V `index.html` ju vlož do riadku `const API = '';`.
+5. Kontrola: otvor adresu v prehliadači, má sa zobraziť `{"best":[],"total":[]}`.
+6. V `index.html` ju vlož do riadku `const API = '';`.
 
-## 2. Prihlásenie cez Google
+## Prihlásenie
+Hráčovi stačí napísať prezývku, bez okna a bez účtu. Kľúč k nej ostáva v jeho prehliadači.
+
+## 2. Prihlásenie cez Google (voliteľné, prenesie skóre medzi zariadeniami)
 V [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials) otvor OAuth klienta hry a do **Authorized JavaScript origins** pridaj:
 
 ```
@@ -21,6 +25,6 @@ https://bucala.github.io
 Zmena sa môže prejaviť až po niekoľkých minútach. Ak je aplikácia v režime *Testing*, prihlásia sa len pridaní testovací používatelia; pre všetkých ju treba v **OAuth consent screen** zverejniť.
 
 ## Čo sa ukladá
-Zahašované Google ID, prezývka (predvolene krstné meno, dá sa zmeniť), najlepší beh, súčet bodov a počet behov. E-mail sa neukladá. Prezývky a body v tabuľke vidí každý, kto hru otvorí.
+Zahašované Google ID (ak sa hráč prihlási cez Google), prezývka (predvolene krstné meno, dá sa zmeniť), najlepší beh, súčet bodov a počet behov. E-mail sa neukladá. Prezývky a body v tabuľke vidí každý, kto hru otvorí.
 
 Výsledky posiela prehliadač hráča, preto server odmietne len zjavne nemožné hodnoty.
