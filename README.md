@@ -108,10 +108,12 @@ flowchart LR
     B -- "1 min, vľavo" --> C["❄️ Snehové kráľovstvo"]
     C -- "1 min, vpravo" --> D["🏮 Mesto lampiónov"]
     D -- "1 min, vľavo" --> A
+    A & B & C & D -. "60 000 bodov" .-> E["🚀 Vesmír"]
     style A fill:#ffc9d8,stroke:#c2476f,color:#4a1736
     style B fill:#f6b04a,stroke:#a8481c,color:#4a1736
     style C fill:#dcebfa,stroke:#4f7fb5,color:#4a1736
     style D fill:#4a4478,stroke:#ffb547,color:#fff
+    style E fill:#17143c,stroke:#5ff0ff,color:#fff
 ```
 
 <table>
@@ -126,7 +128,19 @@ flowchart LR
 <tr>
 <td colspan="2"><img src="docs/mesto-lampionov.jpg" alt="Nočná ulica s rozsvietenými oknami, neónmi a lampiónmi nad cestou"><br><b>🏮 Mesto lampiónov</b><br>nočné ulice s neónmi, slávnosť svetiel so stánkami a chrám s vlastnou hudbou</td>
 </tr>
+<tr>
+<td colspan="2"><img src="docs/vesmir.jpg" alt="Ňufko skáče na trati voľne plávajúcej vo vesmíre medzi planétami a asteroidmi"><br><b>🚀 Vesmír (od 60 000 bodov)</b><br>orbitálna stanica a pás asteroidov so slabou gravitáciou</td>
+</tr>
 </table>
+
+### 🚀 Vesmírna udalosť
+
+Pri **60 000 bodoch** v jednom behu Ňufko vzlietne a pristane na vesmírnej trati. Počas letu sa mu nič nestane.
+
+- Rýchlosť klesne na polovicu a odtiaľ znova rastie bez stropu.
+- Skok je vyšší a trvá asi dvakrát dlhšie. V páse asteroidov je gravitácia ešte slabšia, takže sa dopad odhaduje inak.
+- Potiahnutie nadol počas skoku stiahne Ňufka rýchlo na zem.
+- Vo vesmíre ostáva až do konca behu.
 
 <a id="skiny"></a>
 ## 🐷 Skiny
