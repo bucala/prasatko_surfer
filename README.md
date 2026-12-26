@@ -137,9 +137,9 @@ flowchart LR
 
 Pri **60 000 bodoch** v jednom behu Ňufko vzlietne a pristane na vesmírnej trati. Počas letu sa mu nič nestane.
 
-- Rýchlosť klesne na polovicu a odtiaľ znova rastie bez stropu.
+- Rýchlosť klesne na 60 % a odtiaľ znova rastie bez stropu.
 - Skok je vyšší a trvá asi dvakrát dlhšie. V páse asteroidov je gravitácia ešte slabšia, takže sa dopad odhaduje inak.
-- Potiahnutie nadol počas skoku stiahne Ňufka rýchlo na zem.
+- Potiahnutie nadol počas skoku stiahne Ňufka na zem, vo vesmíre o niečo pomalšie. Pomalší je vo vzduchu aj posun do strany.
 - Vo vesmíre ostáva až do konca behu.
 
 <a id="skiny"></a>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sk" data-v="10" data-min="8">
+<html lang="sk" data-v="11" data-min="8">
 <head>
 <meta charset="utf-8">
 <title>Ňufko: Sakura beh</title>
@@ -1214,7 +1214,7 @@ const act = d => {
   if (G.pw.kite || G.ev) return;
   if (d === 'u' && G.air && G.coy <= 0) G.jb = .16;
   else if (d === 'u') { G.coy = G.jb = 0; G.vy = jumpV(); G.air = true; G.slide = 0; play('jump'); task('jump', 1); burst(G.x, G.y + .1, 0, 5, ['#ffc9d9', '#fff']); ring(G.x, G.y + .06, 0, 1.1, '#ffd3e0', 1); }
-  if (d === 'd') { G.jb = 0; if (G.air) G.vy = -20; if (G.slide <= 0) task('slide', 1); G.slide = .68; play('slide'); }
+  if (d === 'd') { G.jb = 0; if (G.air) G.vy = G.space ? -12 : -20; if (G.slide <= 0) task('slide', 1); G.slide = .68; play('slide'); }
 };
 const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', Space: 'u', ArrowDown: 'd', KeyS: 'd' };
 addEventListener('keydown', e => {
@@ -1558,8 +1558,8 @@ const hits = step => {
 
 // ---------- krok hry ----------
 // Rýchlosť rastie bez stropu: po 2 615 m (31) už len logaritmicky, aby sa dalo stále hrať
-// Vo vesmíre začne na polovici rýchlosti, ktorú mal hráč predtým, a odtiaľ znova rastie
-const speedAt = d => G.space ? G.v0 / 2 + 9.75 * Math.log1p((d - G.d0) / 1500) : d < 2615 ? 14 + d * .0065 : 31 + 9.75 * Math.log1p((d - 2615) / 1500);
+// Vo vesmíre začne na 60 % rýchlosti, ktorú mal hráč predtým, a odtiaľ znova rastie
+const speedAt = d => G.space ? G.v0 * .6 + 9.75 * Math.log1p((d - G.d0) / 1500) : d < 2615 ? 14 + d * .0065 : 31 + 9.75 * Math.log1p((d - 2615) / 1500);
 // Gravitácia vo vesmíre: skok je vyšší a dlhý, v páse asteroidov ešte dlhší. Potiahnutie dole stiahne hráča na zem ako inde.
 const grav = () => !G.space ? GRAV : zone === SPACE + '-1' ? 11 : 15, jumpV = () => G.space ? Math.sqrt(2 * grav() * 3.4) : JUMP;
 // Pri 60 000 bodoch raz za beh: vzlet, záblesk, pristátie na vesmírnej trati. Hráč je celý čas nezraniteľný.
@@ -1588,7 +1588,9 @@ const step = dt => {
   while (G.gen > -170) row();
   for (const i of items) { let m = v; if (i.type === 'barrel' && i.z > -55) { m += 5 * G.slow * dt; } i.z += m; i.o.position.z = i.z; if (i.type === 'barrel') { i.o.position.set(i.lane * LANE, .67, i.z - .65); i.o.rotation.x += (m + 3 * dt) / .67; } }
   { let n = 0; for (const i of items) if (i.z - i.len < 10) items[n++] = i; else retire(i); items.length = n; }
-  G.x += clamp(G.lane * LANE - G.x, -13 * dt * (1 + G.speed / 40), 13 * dt * (1 + G.speed / 40));
+  // vo vesmíre sa počas skoku posúva do strany pomalšie, na zemi a so šarkanom rovnako ako inde
+  const side = 13 * dt * (1 + G.speed / 40) * (G.space && G.air && !G.pw.kite && !G.ev ? .65 : 1);
+  G.x += clamp(G.lane * LANE - G.x, -side, side);
 
   if (G.ev) flight(dt);
   else if (G.pw.kite) { G.y = damp(G.y, 6, 4, dt); G.air = true; G.vy = 0; }
