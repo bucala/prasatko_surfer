@@ -96,7 +96,7 @@ stateDiagram-v2
 <a id="krajiny"></a>
 ## 🗺️ Krajiny
 
-Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko ju zabehne sám, hra v nej na chvíľu spomalí a okolo rohu nie sú žiadne prekážky.
+Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko ju zabehne sám, po otočení hra na pol sekundy mierne spomalí a okolo rohu nie sú žiadne prekážky.
 
 <div align="center">
 <img src="docs/odbocka.gif" width="560" alt="Animácia: Ňufko odbočí doprava zo sakurovej krajiny do jesenných javorových hôr">
@@ -173,7 +173,7 @@ Za nazbierané kvety kúpiš v menu aj toto:
 | 👘 Nové kostýmy | Pavučiar 🌼 5 000 · Pazúr 🌼 6 500 · Mág 🌼 10 000 (super) |
 | 🐵 Postavy | Lúč, opičí bojovník, 🌼 33 000. Beží po kĺboch ako šimpanz. <br>Bojová panda 🌼 40 000 · Turbo slimák 🌼 50 000. <br>Všetky postavy nosia rovnaké kostýmy. |
 | 🕷️ Naháňači (namiesto husi) | Pavúk 🌼 3 300 → Zajac 🌼 3 400 → Korytnačka 🌼 6 700, odomykajú sa postupne |
-| ⚡ Vylepšenia | Magnet, Bublina, Skóre ×2 a Šarkan vydržia dlhšie (3 úrovne: 🌼 270, 850, 2 000) · Štít na štart 🌼 1 700 |
+| ⚡ Vylepšenia | Magnet, Bublina, Skóre ×2 a Šarkan vydržia dlhšie (3 úrovne, cena rastie s účinkom 1× → 2× → 3×). <br>Prvá úroveň: Magnet 🌼 5 000 · Skóre ×2 🌼 6 000 · Bublina 🌼 7 000 · Šarkan 🌼 8 000. <br>Štít na štart 🌼 9 000 |
 
 **Rýchlosť rastie stále.** Po približne 2 600 m už pomalšie, ale bez stropu. Namiesto toho sa trať zhusťuje: prekážky prichádzajú čoraz rýchlejšie po sebe, no vždy je kadiaľ prejsť.
 
@@ -190,10 +190,9 @@ Otvoríš ich ikonou posuvníkov v menu alebo z pauzy.
 | 🖼️ Obraz | kvalita grafiky, strop FPS, počítadlo FPS, pokojný obraz bez otrasov |
 | 👤 Účet | prezývka, výsledky, odhlásenie |
 
-## 🎯 Denné úlohy a druhá šanca
+## 🎯 Denné úlohy
 
 - **Denné úlohy:** každý deň tri nové, za splnenie dostaneš kvety.
-- **Druhá šanca:** raz za beh môžeš po náraze pokračovať. Cena rastie s prejdenou vzdialenosťou a platí sa z uložených kvetov.
 
 ## 📲 Hra na ploche
 

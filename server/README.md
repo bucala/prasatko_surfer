@@ -15,6 +15,9 @@ Hra funguje aj bez servera (tabuľka potom ukazuje len behy v tomto zariadení).
 ## Aktualizácia servera
 Vlož nový obsah [`Code.gs`](Code.gs), ulož a potom **Nasadiť → Spravovať nasadenia → ceruzka → Verzia: Nová verzia → Nasadiť**. Adresa ostane rovnaká, hráči ostanú prihlásení a skóre sa zachová. Do hárka `hraci` pribudnú dva stĺpce pre týždennú tabuľku. Kým server neaktualizuješ, hra záložku **Týždeň** neukáže.
 
+## Vynulovanie tabuľky
+V editore Apps Script vyber hore funkciu **vynulujTabulku** a stlač **Spustiť**. Vynulujú sa body všetkých hráčov, prihlásenia a prezývky ostanú. Pôvodný stav ostane v novom hárku `zaloha …`.
+
 ## Prihlásenie
 Hráčovi stačí napísať prezývku, bez okna a bez účtu. Kľúč k nej ostáva v jeho prehliadači.
 

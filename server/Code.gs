@@ -8,6 +8,18 @@ const MAX_PLAYERS = 5000;
 // Na kontrolu v editore: stlač Run. V zázname sa má ukázať {"best":[...],"total":[...],"week":[...]}.
 function kontrola() { console.log(JSON.stringify(top())); }
 
+// Vynulovanie tabuľky: v editore vyber túto funkciu a stlač Run. Hráči ostanú prihlásení,
+// zmažú sa len body. Pôvodné hodnoty ostanú v novom hárku „zaloha …“.
+function vynulujTabulku() {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const s = sheet(), n = s.getLastRow() - 1;
+    if (n < 1) return;
+    s.copyTo(SpreadsheetApp.getActiveSpreadsheet()).setName('zaloha ' + new Date().toISOString().slice(0, 19).replace(/:/g, '-'));
+    for (const k of ['najlepsi', 'spolu', 'behy', 'tyzden', 'tyz_bod']) s.getRange(2, HEAD.indexOf(k) + 1, n, 1).setValues(Array.from({ length: n }, () => [0]));
+  } finally { lock.releaseLock(); }
+}
+
 function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
