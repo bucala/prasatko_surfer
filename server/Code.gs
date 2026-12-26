@@ -1,11 +1,11 @@
 // Server pre tabuľku hry „Ňufko: Sakura beh“ (Google Apps Script + Google Tabuľka).
 // Návod na nasadenie je v server/README.md.
 const CLIENT_ID = '27503217334-7phnjr0egnor0hboq403vnuljc7nr1fv.apps.googleusercontent.com';
-const HEAD = ['id', 'prezyvka', 'najlepsi', 'spolu', 'behy', 'token', 'token_do', 'posledny'];
+const HEAD = ['id', 'prezyvka', 'najlepsi', 'spolu', 'behy', 'token', 'token_do', 'posledny', 'tyzden', 'tyz_bod'];
 const SESSION_DAYS = 90;
 const MAX_PLAYERS = 5000;
 
-// Na kontrolu v editore: stlač Run. V zázname sa má ukázať {"best":[...],"total":[...]}.
+// Na kontrolu v editore: stlač Run. V zázname sa má ukázať {"best":[...],"total":[...],"week":[...]}.
 function kontrola() { console.log(JSON.stringify(top())); }
 
 function doPost(e) {
@@ -30,14 +30,18 @@ function sheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let s = ss.getSheetByName('hraci');
   if (!s) { s = ss.insertSheet('hraci'); s.appendRow(HEAD); }
+  // staršia tabuľka: doplnia sa len názvy nových stĺpcov, údaje ostanú
+  else if (s.getLastColumn() < HEAD.length) s.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
   return s;
 }
+// poradové číslo týždňa, začína sa v pondelok (UTC)
+const week = t => Math.floor((t / 864e5 + 3) / 7);
 const rows = () => sheet().getDataRange().getValues().slice(1).map((v, i) => {
   const r = { row: i + 2 };
   HEAD.forEach((k, j) => r[k] = v[j]);
   return r;
 });
-const write = r => sheet().getRange(r.row, 1, 1, HEAD.length).setValues([HEAD.map(k => r[k])]);
+const write = r => sheet().getRange(r.row, 1, 1, HEAD.length).setValues([HEAD.map(k => r[k] === undefined ? '' : r[k])]);
 const hash = t => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t));
 // prezývka: bez riadiacich znakov a bez začiatku, ktorý by tabuľka brala ako vzorec
 const clean = n => String(n || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/^[\s=+\-@']+/, '').trim().slice(0, 16) || 'Hráč';
@@ -107,13 +111,18 @@ function run(token, x) {
   r.spolu += s;
   r.behy += 1;
   r.posledny = Math.min(at, Date.now() + 60000);
+  // beh bez signálu môže prísť neskôr, ráta sa do týždňa, keď sa hral
+  const w = week(Math.min(at || Date.now(), Date.now()));
+  if (w === r.tyzden) r.tyz_bod = Math.max(r.tyz_bod, s);
+  else if (w > (r.tyzden || 0)) { r.tyzden = w; r.tyz_bod = s; }
   write(r);
   return { me: profile(r) };
 }
 
 function top(token) {
   const all = rows(), mine = token ? hash(String(token)) : '';
-  const list = key => all.filter(r => r[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 20)
+  const now = week(Date.now());
+  const list = (key, from) => (from || all).filter(r => r[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 20)
     .map(r => ({ name: r.prezyvka, score: r[key], me: r.token === mine }));
-  return { best: list('najlepsi'), total: list('spolu') };
+  return { best: list('najlepsi'), total: list('spolu'), week: list('tyz_bod', all.filter(r => r.tyzden === now)) };
 }

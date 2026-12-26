@@ -9,8 +9,11 @@ Hra funguje aj bez servera (tabuľka potom ukazuje len behy v tomto zariadení).
    - Spustiť ako: **Ja**
    - Prístup: **Ktokoľvek**
 4. Potvrď oprávnenia a skopíruj adresu, ktorá končí na `/exec`.
-5. Kontrola: otvor adresu v prehliadači, má sa zobraziť `{"best":[],"total":[]}`.
+5. Kontrola: otvor adresu v prehliadači, má sa zobraziť `{"best":[],"total":[],"week":[]}`.
 6. V `index.html` ju vlož do riadku `const API = '';`.
+
+## Aktualizácia servera
+Vlož nový obsah [`Code.gs`](Code.gs), ulož a potom **Nasadiť → Spravovať nasadenia → ceruzka → Verzia: Nová verzia → Nasadiť**. Adresa ostane rovnaká, hráči ostanú prihlásení a skóre sa zachová. Do hárka `hraci` pribudnú dva stĺpce pre týždennú tabuľku. Kým server neaktualizuješ, hra záložku **Týždeň** neukáže.
 
 ## Prihlásenie
 Hráčovi stačí napísať prezývku, bez okna a bez účtu. Kľúč k nej ostáva v jeho prehliadači.
@@ -25,6 +28,6 @@ https://bucala.github.io
 Zmena sa môže prejaviť až po niekoľkých minútach. Ak je aplikácia v režime *Testing*, prihlásia sa len pridaní testovací používatelia; pre všetkých ju treba v **OAuth consent screen** zverejniť.
 
 ## Čo sa ukladá
-Zahašované Google ID (ak sa hráč prihlási cez Google), prezývka (predvolene krstné meno, dá sa zmeniť), najlepší beh, súčet bodov a počet behov. E-mail sa neukladá. Prezývky a body v tabuľke vidí každý, kto hru otvorí.
+Zahašované Google ID (ak sa hráč prihlási cez Google), prezývka (predvolene krstné meno, dá sa zmeniť), najlepší beh, najlepší beh týždňa, súčet bodov a počet behov. E-mail sa neukladá. Prezývky a body v tabuľke vidí každý, kto hru otvorí.
 
 Výsledky posiela prehliadač hráča, preto server odmietne len zjavne nemožné hodnoty.

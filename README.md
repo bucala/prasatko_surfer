@@ -96,7 +96,7 @@ stateDiagram-v2
 <a id="krajiny"></a>
 ## 🗺️ Krajiny
 
-Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko ju zabehne sám a okolo rohu nie sú žiadne prekážky.
+Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko ju zabehne sám, hra v nej na chvíľu spomalí a okolo rohu nie sú žiadne prekážky.
 
 <div align="center">
 <img src="docs/odbocka.gif" width="560" alt="Animácia: Ňufko odbočí doprava zo sakurovej krajiny do jesenných javorových hôr">
@@ -106,10 +106,12 @@ Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko j
 flowchart LR
     A["🌸 Sakurová krajina"] -- "1 min, vpravo" --> B["🍁 Javorové hory"]
     B -- "1 min, vľavo" --> C["❄️ Snehové kráľovstvo"]
-    C -- "1 min, vpravo" --> A
+    C -- "1 min, vpravo" --> D["🏮 Mesto lampiónov"]
+    D -- "1 min, vľavo" --> A
     style A fill:#ffc9d8,stroke:#c2476f,color:#4a1736
     style B fill:#f6b04a,stroke:#a8481c,color:#4a1736
     style C fill:#dcebfa,stroke:#4f7fb5,color:#4a1736
+    style D fill:#4a4478,stroke:#ffb547,color:#fff
 ```
 
 <table>
@@ -119,7 +121,10 @@ flowchart LR
 </tr>
 <tr>
 <td width="50%"><img src="docs/sakura.jpg" alt="Sakurová krajina cez deň"><br><b>🌸 Sakurová krajina</b><br>sad, lampiónové mestečko, jazerné záhrady a bambusový háj</td>
-<td width="50%"><img src="docs/noc.jpg" alt="Lampiónové mestečko v noci so stánkami a lampiónmi"><br><b>🌙 Deň, západ slnka a noc</b><br>striedajú sa počas behu vo všetkých krajinách</td>
+<td width="50%"><img src="docs/noc.jpg" alt="Lampiónové mestečko v noci so stánkami a lampiónmi"><br><b>🌙 Deň, západ slnka a noc</b><br>striedajú sa počas behu, v Meste lampiónov je vždy noc</td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/mesto-lampionov.jpg" alt="Nočná ulica s rozsvietenými oknami, neónmi a lampiónmi nad cestou"><br><b>🏮 Mesto lampiónov</b><br>nočné ulice s neónmi, slávnosť svetiel so stánkami a chrám s vlastnou hudbou</td>
 </tr>
 </table>
 
@@ -170,11 +175,33 @@ Za nazbierané kvety kúpiš v menu aj toto:
 | 🕷️ Naháňači (namiesto husi) | Pavúk 🌼 3 300 → Zajac 🌼 3 400 → Korytnačka 🌼 6 700, odomykajú sa postupne |
 | ⚡ Vylepšenia | Magnet, Bublina, Skóre ×2 a Šarkan vydržia dlhšie (3 úrovne: 🌼 270, 850, 2 000) · Štít na štart 🌼 1 700 |
 
-**Rýchlosť rastie stále.** Po približne 2 600 m už pomalšie, ale bez stropu, a medzi prekážkami pritom pribúda miesta.
+**Rýchlosť rastie stále.** Po približne 2 600 m už pomalšie, ale bez stropu. Namiesto toho sa trať zhusťuje: prekážky prichádzajú čoraz rýchlejšie po sebe, no vždy je kadiaľ prejsť.
+
+**Život berie len čelný náraz.** Keď sa prekážky dotkneš zboku, nič sa nestane, vozík ťa len vráti do tvojho pruhu.
+
+## 🎚️ Nastavenia
+
+Otvoríš ich ikonou posuvníkov v menu alebo z pauzy.
+
+| Sekcia | Čo v nej nastavíš |
+|---|---|
+| 🎮 Hra | citlivosť ťahu, vibrácie, odpočítavanie po pauze, pridanie na plochu |
+| 🔊 Zvuky | celková hlasitosť, hudba a samostatný posuvník pre každý z 18 zvukov |
+| 🖼️ Obraz | kvalita grafiky, strop FPS, počítadlo FPS, pokojný obraz bez otrasov |
+| 👤 Účet | prezývka, výsledky, odhlásenie |
+
+## 🎯 Denné úlohy a druhá šanca
+
+- **Denné úlohy:** každý deň tri nové, za splnenie dostaneš kvety.
+- **Druhá šanca:** raz za beh môžeš po náraze pokračovať. Cena rastie s prejdenou vzdialenosťou a platí sa z uložených kvetov.
+
+## 📲 Hra na ploche
+
+Na [webovej adrese hry](https://bucala.github.io/prasatko_surfer/) si ju v Nastaveniach pridáš na plochu. Potom ide aj bez internetu. Na iPhone to spravíš v Safari cez **Zdieľať → Pridať na plochu**; hra na ploche tam má vlastné uloženie, takže začína od nuly.
 
 ## 🏆 Online tabuľka
 
-V menu pod tlačidlom **Tabuľka a prihlásenie** hráč napíše prezývku (alebo sa prihlási cez Google) a uvidí poradie za celú históriu: najlepší beh aj súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Bez spojenia so serverom ostávajú viditeľné behy v tvojom zariadení.
+Hráč sa prvýkrát prihlási priamo v menu: napíše prezývku alebo ťukne na ikonu Google. Potom menu ukazuje už len stav, zmena prezývky a odhlásenie sú v **Nastaveniach → Účet**. Pod tlačidlom **Tabuľka bodov** potom uvidí najlepšie behy za celú históriu aj za tento týždeň a súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Bez spojenia so serverom ostávajú viditeľné behy v tvojom zariadení.
 
 ## ⚙️ Pod kapotou
 
@@ -203,6 +230,7 @@ flowchart TD
 | Súbor | Obsah |
 | :-- | :-- |
 | [`index.html`](index.html) | celá hra: grafika, logika, zvuk, knižnica aj písmo |
+| [`sw.js`](sw.js), [`manifest.webmanifest`](manifest.webmanifest), [`icons/`](icons) | hra na ploche a bez internetu, na samotné hranie netreba |
 | [`docs/`](docs) | obrázky pre toto README, hra ich nepotrebuje |
 | [`LICENSE`](LICENSE) | licencia MIT |
 
