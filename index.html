@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sk" data-v="11" data-min="8">
+<html lang="sk" data-v="12" data-min="8">
 <head>
 <meta charset="utf-8">
 <title>Ňufko: Sakura beh</title>
@@ -1077,7 +1077,12 @@ const watch = ms => {
 let AC, master;
 // Hlasitosti z nastavení v percentách; chýbajúca hodnota = predvolená
 const level = k => { const v = store.vol && store.vol[k]; return (Number.isFinite(v) ? Math.min(150, Math.max(0, v)) : k === 'master' ? 70 : 100) / 100; };
-const setMaster = () => { if (master) master.gain.value = store.mute ? 0 : .7 * level('master'); };
+const setMaster = () => {
+  if (master) master.gain.value = store.mute ? 0 : .7 * level('master');
+  // iPhone: hrať aj s bočným prepínačom v tichom režime, keď hráč zvuk v hre nevypol
+  try { if (navigator.audioSession) navigator.audioSession.type = store.mute || !level('master') ? 'ambient' : 'playback'; } catch {}
+};
+// Prehliadač dovolí zvuk až po prvom dotyku a telefón ho vie prerušiť (hovor, iná aplikácia): zapne ho hocijaký ďalší dotyk
 const audio = () => {
   try {
     if (!AC) { AC = new (window.AudioContext || webkitAudioContext)(); master = AC.createGain(); setMaster(); master.connect(AC.destination);
@@ -1085,6 +1090,7 @@ const audio = () => {
     AC.resume()?.catch(() => {});
   } catch {}
 };
+for (const n of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => { if (!AC || AC.state !== 'running') audio(); }, { capture: true, passive: true });
 // Zvukové efekty (ElevenLabs Sound Effects), nahrávky sú v značkách <script> s id "s-názov"
 // Číslo je základná hlasitosť. Efekty sú zámerne tichšie, aby vynikla hudba.
 const SFX = { jump: .45, land: .25, slide: .45, swish: .3, flower: .3, power: .55, fly: .5, shield: .55, smash: .55, crash: .7, stumble: .55, goose: .55, spider: .55, rabbit: .55, turtle: .55, turn: .55, buy: .6, click: .45 }, sfx = {};
@@ -1099,10 +1105,11 @@ const PENTA = [0, 0, 2, 2, 5, 5, 7, 7];   // A, B, D, E: ladí s hudbou v každe
 // Podmazová hudba (ElevenLabs Music): jedna slučka pre každú krajinu, v poradí WORLDS.
 // Všetky majú rovnaké tempo aj tóninu a hrajú súbežne, takže pri zmene krajiny sa len plynulo prelínajú.
 const LOOP = 22 * 4 * 60 / 112, tracks = [];
-let band = null, demo = false;   // demo: ukážka hudby pri nastavovaní hlasitosti
+const band = []; let beat = 0;   // beat = čas, od ktorého sa počíta spoločný začiatok slučiek
 const decode = id => { const bin = atob($(id).textContent.trim()); return AC.decodeAudioData(Uint8Array.from(bin, c => c.charCodeAt(0)).buffer); };
 const loadAudio = () => {
-  WORLDS.slice(0, SPACE).forEach(async (_, i) => { try { tracks[i] = await decode('m' + i); } catch {} });
+  // najprv hudba do menu, ostatné za ňou; keď sa niektorá nenačíta, hrá namiesto nej prvá
+  (async () => { for (let i = 0; i < SPACE; i++) try { tracks[i] = await decode('m' + i); } catch {} })();
   Object.keys(SFX).forEach(async n => { try { sfx[n] = await decode('s-' + n); } catch {} });
 };
 let wind = null;
@@ -1112,28 +1119,26 @@ const flying = on => {   // vietor počas letu na šarkanovi
     g.gain.value = 0; g.gain.setTargetAtTime(SFX.fly * level('fly'), AC.currentTime, .2); src.connect(g).connect(master); src.start(); wind = { src, g };
   } else if (!on && wind) { wind.g.gain.setTargetAtTime(0, AC.currentTime, .15); wind.src.stop(AC.currentTime + .8); wind = null; }
 };
-const stopMusic = () => { band?.forEach(v => v.src.stop()); band = null; };
+// Hudba hrá stále: v menu, počas behu, v pauze aj po náraze
+const LOUD = { menu: .8, run: .9, pause: .45, dying: .35, over: .6 };
 const music = () => {
   if (!AC || AC.state !== 'running') return;
   flying(G.mode === 'run' && (!!G.pw.kite || G.ev > 0));
-  const run = G.mode === 'run' || G.mode === 'dying';
-  if (!band) {
-    if (!run && !demo || tracks.filter(Boolean).length < SPACE) return;
-    const t = AC.currentTime + .05;
-    band = [...tracks, tracks[2]].map((buf, i) => {
-      const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; src.loop = true; src.loopStart = .25; src.loopEnd = .25 + LOOP;
-      g.gain.value = 0;
-      if (i === SPACE) {
-        const lp = AC.createBiquadFilter(), d = AC.createDelay(1), fb = AC.createGain(); lp.frequency.value = 2200; d.delayTime.value = .536; fb.gain.value = .42;
-        src.playbackRate.value = 2 ** (-5 / 12); src.connect(lp).connect(g); lp.connect(d).connect(fb).connect(d); fb.connect(g); g.connect(master);
-      } else src.connect(g).connect(master);
-      src.start(t, .25); return { src, g, to: 0 };
-    });
+  beat ||= AC.currentTime + .05;
+  for (let i = 0; i <= SPACE; i++) {
+    const buf = tracks[i === SPACE ? 2 : i]; if (band[i] || !buf) continue;
+    const src = AC.createBufferSource(), g = AC.createGain(), t = Math.max(beat, AC.currentTime + .05); src.buffer = buf; src.loop = true; src.loopStart = .25; src.loopEnd = .25 + LOOP;
+    g.gain.value = 0;
+    if (i === SPACE) {
+      const lp = AC.createBiquadFilter(), d = AC.createDelay(1), fb = AC.createGain(); lp.frequency.value = 2200; d.delayTime.value = .536; fb.gain.value = .42;
+      src.playbackRate.value = 2 ** (-5 / 12); src.connect(lp).connect(g); lp.connect(d).connect(fb).connect(d); fb.connect(g); g.connect(master);
+    } else src.connect(g).connect(master);
+    src.start(t, .25 + (t - beat) % LOOP); band[i] = { src, g, to: 0 };   // neskôr načítaná skladba sa pridá do rytmu
   }
-  const w = turn && tintK > .3 ? turn.to : world;
+  let w = turn && tintK > .3 ? turn.to : world; if (!band[w]) w = band.findIndex(Boolean);
   band.forEach((v, i) => {
-    const to = i !== w ? 0 : (G.mode === 'run' || demo ? .9 : G.mode === 'dying' ? .3 : 0) * level('music');
-    if (to !== v.to) { v.to = to; v.g.gain.setTargetAtTime(to, AC.currentTime, demo ? .08 : to ? .6 : .35); }
+    const to = i !== w ? 0 : LOUD[G.mode] * level('music');
+    if (to !== v.to) { v.to = to; v.g.gain.setTargetAtTime(to, AC.currentTime, $('set').hidden ? to ? .6 : .35 : .08); }
   });
 };
 
@@ -1236,7 +1241,7 @@ cv.addEventListener('pointerdown', e => { e.preventDefault(); sw = { id: e.point
 addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id) return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (Math.hypot(x, y) < swipeMin()) return; sw = null; act(Math.abs(x) > Math.abs(y) ? x < 0 ? 'l' : 'r' : y < 0 ? 'u' : 'd'); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (sw && e.pointerId === sw.id) sw = null; });
 
-const show = m => { if (m === 'menu' || (m === 'run' && G.mode !== 'pause')) stopMusic(); G.mode = m; $('menu').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('over').hidden = m !== 'over'; $('pbtn').hidden = m !== 'run'; $('gear').hidden = m !== 'menu'; if (document.activeElement) document.activeElement.blur(); };
+const show = m => { G.mode = m; $('menu').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('over').hidden = m !== 'over'; $('pbtn').hidden = m !== 'run'; $('gear').hidden = m !== 'menu'; if (document.activeElement) document.activeElement.blur(); };
 function start() { audio(); newDay(); dress0(); reset(); if (store.up.start) G.pw.shield = lasts('shield'); show('run'); say(foe.start, 1800); honk(); }
 // po pauze sa odpočíta 3, 2, 1; hra dovtedy stojí a ďalšia pauza odpočítavanie zruší
 let left = 0;
@@ -1451,11 +1456,10 @@ const MIX = [
 if (!store.vol || typeof store.vol !== 'object' || Array.isArray(store.vol)) store.vol = {};
 $('mix').innerHTML = MIX.map(([h, m]) => `<h3>${h}</h3>` + Object.entries(m).map(([k, n]) => `<label><span>${n}</span><input type="range" min="0" max="${k === 'master' ? 100 : 150}" step="5" data-k="${k}"><output></output></label>`).join('')).join('');
 const mixUI = () => { for (const i of $('mix').querySelectorAll('input')) { i.value = Math.round(level(i.dataset.k) * 100); i.nextElementSibling.textContent = i.value + ' %'; } };
-let demoT = 0;
 $('mix').oninput = e => {
   const k = e.target.dataset.k; store.vol[k] = +e.target.value; e.target.nextElementSibling.textContent = e.target.value + ' %'; audio();
   if (k === 'master' && store.mute) { store.mute = false; muteUI(); }
-  setMaster(); if (k === 'master' || k === 'music') { demo = true; clearTimeout(demoT); demoT = setTimeout(() => demo = false, 2500); }   // ukážka hudby sama stíchne
+  setMaster();
 };
 $('mix').onchange = e => { save(); play(e.target.dataset.k); };   // po pustení posuvníka zaznie ukážka
 $('mixdef').onclick = () => { store.vol = {}; save(); setMaster(); mixUI(); };
@@ -1473,10 +1477,10 @@ $('swipe').oninput = () => { store.swipe = +$('swipe').value; gameUI(); };
 $('swipe').onchange = save;
 $('calm').onchange = () => { store.calm = calm = $('calm').checked; save(); };
 let sec = 'game';
-const section = k => { sec = k; for (const b of $('stabs').children) { const on = b.dataset.s === k; b.setAttribute('aria-pressed', on); $('s_' + b.dataset.s).hidden = !on; } $('set').querySelector('.body').scrollTop = 0; if (k !== 'sound') demo = false; };
+const section = k => { sec = k; for (const b of $('stabs').children) { const on = b.dataset.s === k; b.setAttribute('aria-pressed', on); $('s_' + b.dataset.s).hidden = !on; } $('set').querySelector('.body').scrollTop = 0; };
 $('stabs').onclick = e => { const b = e.target.closest('button'); if (b) section(b.dataset.s); };
 const openSet = () => { audio(); armed = false; $('nmsg').textContent = ''; section(sec); $('set').hidden = false; mixUI(); gameUI(); appUI(); boardUI(); $('setclose').focus(); };
-const closeSet = () => { demo = false; $('set').hidden = true; if (document.activeElement) document.activeElement.blur(); };
+const closeSet = () => { $('set').hidden = true; if (document.activeElement) document.activeElement.blur(); };
 $('gear').onclick = $('set2').onclick = () => openSet(); $('setclose').onclick = closeSet;
 // prihlásenie je len v hlavnom menu
 const toLogin = () => { if (G.mode !== 'menu') menu(); $('jname').focus(); };
