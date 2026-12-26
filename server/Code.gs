@@ -1,7 +1,7 @@
 // Server pre tabuľku hry „Ňufko: Sakura beh“ (Google Apps Script + Google Tabuľka).
 // Návod na nasadenie je v server/README.md.
 const CLIENT_ID = '27503217334-7phnjr0egnor0hboq403vnuljc7nr1fv.apps.googleusercontent.com';
-const HEAD = ['id', 'prezyvka', 'najlepsi', 'spolu', 'behy', 'token', 'token_do', 'posledny', 'tyzden', 'tyz_bod'];
+const HEAD = ['id', 'prezyvka', 'najlepsi', 'spolu', 'behy', 'token', 'token_do', 'posledny', 'tyzden', 'tyz_bod', 'rekord'];
 const SESSION_DAYS = 90;
 const MAX_PLAYERS = 5000;
 
@@ -9,13 +9,14 @@ const MAX_PLAYERS = 5000;
 function kontrola() { console.log(JSON.stringify(top())); }
 
 // Vynulovanie tabuľky: v editore vyber túto funkciu a stlač Run. Hráči ostanú prihlásení,
-// zmažú sa len body. Pôvodné hodnoty ostanú v novom hárku „zaloha …“.
+// zmažú sa len body v tabuľke. Osobný rekord sa uloží do stĺpca „rekord“ a hráčovi ostane. Pôvodné hodnoty ostanú v novom hárku „zaloha …“.
 function vynulujTabulku() {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const s = sheet(), n = s.getLastRow() - 1;
     if (n < 1) return;
     s.copyTo(SpreadsheetApp.getActiveSpreadsheet()).setName('zaloha ' + new Date().toISOString().slice(0, 19).replace(/:/g, '-'));
+    s.getRange(2, HEAD.indexOf('rekord') + 1, n, 1).setValues(rows().map(r => [record(r)]));
     for (const k of ['najlepsi', 'spolu', 'behy', 'tyzden', 'tyz_bod']) s.getRange(2, HEAD.indexOf(k) + 1, n, 1).setValues(Array.from({ length: n }, () => [0]));
   } finally { lock.releaseLock(); }
 }
@@ -58,7 +59,8 @@ const hash = t => Utilities.base64Encode(Utilities.computeDigest(Utilities.Diges
 // prezývka: bez riadiacich znakov a bez začiatku, ktorý by tabuľka brala ako vzorec
 const clean = n => String(n || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/^[\s=+\-@']+/, '').trim().slice(0, 16) || 'Hráč';
 const me = token => token ? rows().find(r => r.token === hash(String(token)) && r.token_do > Date.now()) : null;
-const profile = r => ({ name: r.prezyvka, best: r.najlepsi, total: r.spolu, runs: r.behy });
+const record = r => Math.max(Number(r.rekord) || 0, Number(r.najlepsi) || 0);   // osobný rekord, prežije vynulovanie tabuľky
+const profile = r => ({ name: r.prezyvka, best: r.najlepsi, total: r.spolu, runs: r.behy, rec: record(r) });
 
 function login(credential) {
   // Google overí podpis a platnosť tokenu; my skontrolujeme, že patrí tejto hre
