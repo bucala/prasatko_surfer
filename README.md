@@ -212,7 +212,7 @@ flowchart TD
 <summary><b>📜 Použité diela</b></summary>
 <br>
 
-Grafika, hudba aj zvuky vznikajú priamo v kóde. V súbore sú vložené [three.js](https://threejs.org) (MIT) a písmo Baloo 2 (SIL OFL 1.1).
+Grafika vzniká priamo v kóde. Hudbu a zvukové efekty vytvoril [ElevenLabs](https://elevenlabs.io): v každej krajine hrá iná verzia sakurového motívu. V súbore sú vložené [three.js](https://threejs.org) (MIT) a písmo Baloo 2 (SIL OFL 1.1).
 
 </details>
 
