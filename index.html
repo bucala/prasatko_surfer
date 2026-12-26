@@ -63,8 +63,8 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 #tabs [aria-pressed=true]{border-color:var(--red);color:var(--red)}
 #rank{margin-top:10px;padding:5px;font-size:16px}
 @media(max-height:520px){#rank{margin-top:8px;padding:2px}}
-#upd{position:fixed;top:66px;right:16px;z-index:4;width:44px;height:44px;padding:0;border-radius:14px;background:#ffc93c;font-size:11px;font-weight:800;line-height:12px;box-shadow:0 3px 8px #0003}
-#upd b{display:block;font-size:20px;line-height:20px}#upd[hidden]{display:none}
+#upd{pointer-events:auto;flex-shrink:0;position:relative;top:44px;padding:7px 16px;border-radius:99px;background:#ffc93c;font-size:15px;font-weight:800;line-height:22px;box-shadow:0 4px 12px #0005}
+#upd[hidden]{display:none}
 #board{justify-content:center;background:#4a173680;z-index:5}
 #board .panel{max-height:100%;overflow:auto}
 #board p{margin:6px 0;font-size:14px}#board p:empty{display:none}
@@ -94,13 +94,12 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 .big{font-size:56px;font-weight:800;line-height:1;color:var(--red)}
 #over,#pause{justify-content:center;background:#4a173680}
 @media(max-height:780px){.ov .hint{display:none}}
-@media(max-height:520px) and (min-aspect-ratio:6/5){#menu{align-items:flex-end;justify-content:center}#menu h1{position:absolute;left:0;width:46%;top:58px}#menu .panel{width:min(420px,52%);margin-top:54px}}
+@media(max-height:520px) and (min-aspect-ratio:6/5){#menu{align-items:flex-end;justify-content:center}#menu h1{position:absolute;left:0;width:46%;top:58px}#menu .panel{width:min(420px,52%);margin-top:54px}#upd{position:absolute;top:auto;bottom:45%;left:15%}}
 @media(max-height:520px){h1{margin-top:0;font-size:32px}.panel{padding:12px}.hint{display:none}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Herná plocha"></canvas>
-<button id="upd" hidden aria-label="Aktualizovať hru" title="Nová verzia"><b aria-hidden="true">↻</b>nová</button>
 <div id="hud">
   <div class="top">
     <div class="chip" id="score">0</div>
@@ -115,6 +114,7 @@ h1{margin:52px 0 0;font-size:clamp(38px,9vw,64px);line-height:1;font-weight:800;
 </div>
 <div class="ov" id="menu" style="pointer-events:none">
   <h1>Ňufko:<br>Sakura beh</h1>
+  <button id="upd" hidden><span aria-hidden="true">↻</span> Aktualizovať</button>
   <div class="panel" style="pointer-events:auto">
     <div id="tabs" role="group" aria-label="Obchod"><button data-t="skin">Skiny</button><button data-t="hero">Postavy</button><button data-t="foe">Naháňači</button><button data-t="up">Vylepšenia</button></div>
     <div class="row"><button class="nav" id="prev" aria-label="Predošlý skin"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3 3 11l8 8"/></svg></button><div id="fits" role="group" aria-label="Skiny"></div><button class="nav" id="next" aria-label="Ďalší skin"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 8 8-8 8"/></svg></button></div>
@@ -1184,21 +1184,15 @@ addEventListener('online', flush);
 // Pri každej zmene hry treba zvýšiť data-v v značke <html>. Stránka sa nikdy neobnoví sama:
 // objaví sa len malé tlačidlo. Prihlásenie a postup ostávajú v localStorage.
 const version = +document.documentElement.dataset.v || 0;
-let fresh = 0, checked = 0;
-const check = async () => {
-  if (!web || !version || Date.now() - checked < 60000) return; checked = Date.now();
+// kontroluje sa iba raz, pri otvorení stránky
+(async () => {
+  if (!web || !version) return;
   try {
-    const res = await fetch(location.pathname + '?check=' + checked, { cache: 'no-store', headers: { Range: 'bytes=0-255' } });
+    const res = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store', headers: { Range: 'bytes=0-255' } });
     const v = res.ok && +((await res.text()).slice(0, 255).match(/<html[^>]* data-v="(\d+)"/) || [])[1];
-    if (v > version) fresh = v;
+    if (v > version) { $('upd').hidden = false; $('upd').onclick = () => location.replace(location.pathname + '?v=' + v); }
   } catch {}
-};
-setInterval(() => {
-  if (!document.hidden && !fresh && Date.now() - checked > 300000) check();
-  $('upd').hidden = !(fresh && (G.mode === 'menu' || G.mode === 'over'));
-}, 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-$('upd').onclick = () => location.replace(location.pathname + '?v=' + fresh);
+})();
 // ---------- kolízie ----------
 const die = why => {
   G.why = why; G.dead = 1.1; G.mode = 'dying'; $('pbtn').hidden = true; G.shake = calm ? 0 : .5;
