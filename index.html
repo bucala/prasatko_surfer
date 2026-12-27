@@ -260,14 +260,31 @@ const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() *
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const LANE = 2.4, TOP = 2.6, JUMP = 13, GRAV = 36, SEG = 30, NSEG = 7;
 
+// ---------- testovací režim ----------
+// ?test spúšťa hru z admin stránky: vlastné uloženie, všetko odomknuté, žiadne spojenie so serverom.
+const TEST = new URLSearchParams(location.search).has('test'), SAVE = TEST ? 'nufko-test' : 'nufko';
+const local = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
+
 // ---------- uloženie ----------
 const store = { coins: 0, best: 0, own: [0], fit: 0, mute: false, heroes: [0], hero: 0, foes: [0], foe: 0, up: {}, vol: {}, swipe: 100, calm: null, vib: true, day: null, count: true, gfx: 'auto', fps: 0, showfps: false };
-try { Object.assign(store, JSON.parse(localStorage.getItem('nufko') || '{}')); } catch {}
+try { Object.assign(store, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch {}
 let calm = typeof store.calm === 'boolean' ? store.calm : matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Osobný rekord sa len zvyšuje: vynulovanie spoločnej tabuľky ho hráčovi nezmaže
 const keepBest = me => { store.best = Math.max(+store.best || 0, +me.best || 0, +me.rec || 0); store.auth.me = me; };
 if (store.auth && store.auth.me) keepBest(store.auth.me);
-const save = () => { try { localStorage.setItem('nufko', JSON.stringify(store)); } catch {} };
+const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(store)); } catch {} };
+
+// ---------- nastavenia hry od správcu ----------
+// Správca ich mení na stránke admin/. Názov: [predvolené, najmenej, najviac]. Rovnaké medze má server/Code.gs aj admin/index.html.
+const RULES = { speed: [1, .7, 1.3], dens: [1, .6, 1.2], coins: [1, 1, 3], ev1: [60000, 20000, 200000], ev2: [90000, 30000, 400000], prize: [2000, 0, 5000], slow: [.68, .4, 1], turn: [60, 30, 180], world: [0, 0, 3], time: [-1, -1, 2], petals: [1, 0, 1], light: [1, .7, 1.4], tone: [0, 0, 5] };
+const CFG = {};
+const setCfg = c => {
+  for (const k in RULES) { const [d, a, b] = RULES[k], v = c && c[k]; CFG[k] = Number.isFinite(v) ? clamp(v, a, b) : d; }
+  for (const k of ['coins', 'world', 'time', 'tone']) CFG[k] = Math.round(CFG[k]);
+  CFG.ev2 = Math.max(CFG.ev2, CFG.ev1 + 5000);
+};
+const myCfg = () => TEST ? local('nufko-test-cfg') : store.cfg;
+setCfg(myCfg());
 
 // ---------- scéna ----------
 const small = Math.min(innerWidth, innerHeight) < 600;
@@ -632,7 +649,7 @@ const sign = make(...[-3.4, 3.4].flatMap(x => [p(cyl, '#6b3f3a', x, 1.5, 0, .2, 
   ...[-2.7, -.9, .9, 2.7].flatMap(x => [p(box, VERM, x + .12, 2.3, .12, .95, .34, .1, 0, 0, -.72), p(box, VERM, x + .12, 1.7, .12, .95, .34, .1, 0, 0, .72)]));
 sign.visible = false; sign.material = sign.material.clone(); Object.assign(sign.material, { side: T.DoubleSide, onBeforeCompile: SOLID.onBeforeCompile, customProgramCacheKey: SOLID.customProgramCacheKey });
 for (let i = 0; i < NSEG; i++) { const s = newSeg(); s.o.position.z = SEG - i * SEG; segs.push(s); dress(s); }
-const redress = (w = 0) => { segNo = 0; turn = null; wantTurn = false; world = w; spaceView(w === SPACE); xa.o.visible = xb.o.visible = sign.visible = false; segs.forEach(dress); legs.forEach(l => l.matrix.identity()); LANDS.forEach(m => m.clip.value.set(0, 0, 0, 1)); };
+const redress = (w = CFG.world) => { segNo = 0; turn = null; wantTurn = false; world = w; spaceView(w === SPACE); xa.o.visible = xb.o.visible = sign.visible = false; segs.forEach(dress); legs.forEach(l => l.matrix.identity()); LANDS.forEach(m => m.clip.value.set(0, 0, 0, 1)); };
 const mM = new T.Matrix4(), mW = new T.Matrix4(), mT = new T.Matrix4(), pl = new T.Plane();
 // Postaví ramená voči hráčovi: pred rohom, počas oblúka aj po ňom
 const bendTrack = () => {
@@ -696,16 +713,18 @@ const MOODS = [
   { a: '#05061a', b: '#0d0b2c', fog: '#17143c', sun: '#dfe6ff', si: 2.3, hs: '#b9c8ff', hg: '#7a5aa8', hi: 1.5, disc: '#fff6e0', m: '#36356f', cap: '#c0c2f2', h: '#48316d', h2: '#5a3d7e', w: '#3c4a96', cl: '#6d5a9c', n: 1, gl: 1 },   // vesmír
   { a: '#1587e0', b: '#c9f3ff', fog: '#bdeffa', sun: '#fff3d0', si: 2.9, hs: '#e6fbff', hg: '#ffe0a8', hi: 1.6, disc: '#fffbe0', m: '#6fa9c9', cap: '#e9fbff', h: '#4fae74', h2: '#6cc985', w: '#16b9cf', cl: '#ffffff', n: 0, gl: .3 }   // tropické more
 ];
+const TONES = ['#ffffff', '#ff9fc6', '#ffc45e', '#5fb4ff', '#7fd69a', '#b48cff'].map(c => new T.Color(c));   // farebný nádych oblohy od správcu
 for (const m of MOODS) for (const k in m) if (typeof m[k] === 'string') m[k] = new T.Color(m[k]);
 const mood = d => {
-  const t = d / 650, i = Math.floor(t) % 3, A = MOODS[i], B = MOODS[(i + 1) % 3], k = clamp((t % 1 - .7) / .3, 0, 1), key = i + k + tintK * 10 + world * 100; if (key === mk) return; mk = key;
+  const fix = CFG.time >= 0, t = d / 650, i = fix ? CFG.time : Math.floor(t) % 3, A = MOODS[i], B = MOODS[(i + 1) % 3], k = fix ? 0 : clamp((t % 1 - .7) / .3, 0, 1), key = i + k + tintK * 10 + world * 100; if (key === mk) return; mk = key;
   const N = MOODS[world >= SPACE ? world - 1 : 2], nw = WORLDS[world].night || 0, nk = nw + ((turn && WORLDS[turn.to].night || (turn ? 0 : nw)) - nw) * tintK;   // v nočnom meste je vždy noc
   const mix = (c, key) => c.lerpColors(A[key], B[key], k).lerp(N[key], nk), num = key => { const v = A[key] + (B[key] - A[key]) * k; return v + (N[key] - v) * nk; };
   mix(skyU.a.value, 'a'); mix(skyU.b.value, 'b'); mix(skyU.sc.value, 'disc'); mix(scene.fog.color, 'fog'); mix(sun.color, 'sun'); mix(uRim.value, 'sun'); mix(hemi.color, 'hs'); mix(hemi.groundColor, 'hg');
   mix(mount.material.color, 'm'); mix(cap.material.color, 'cap'); mix(hills[0].material.color, 'h'); mix(hills[1].material.color, 'h2'); mix(WATER.color, 'w'); clouds.forEach(c => mix(c.material.color, 'cl'));
   const tw = WORLDS[world].tint, tn = WORLDS[turn ? turn.to : world].tint, ti = (c, n) => { c.r *= tw[n][0] + (tn[n][0] - tw[n][0]) * tintK; c.g *= tw[n][1] + (tn[n][1] - tw[n][1]) * tintK; c.b *= tw[n][2] + (tn[n][2] - tw[n][2]) * tintK; };
   hills.forEach(m => ti(m.material.color, 'h')); ti(scene.fog.color, 'fog'); ti(skyU.b.value, 'fog'); ti(hemi.groundColor, 'fog');
-  sun.intensity = num('si'); hemi.intensity = num('hi'); skyU.n.value = num('n'); HALO.opacity = num('gl') * .8; flies.material.uniforms.al.value = .25 + num('n') * .75;
+  if (CFG.tone && world < SPACE) for (const c of [skyU.a.value, skyU.b.value, scene.fog.color, clouds[0].material.color]) c.lerp(TONES[CFG.tone], .32);
+  sun.intensity = num('si') * CFG.light; hemi.intensity = num('hi') * CFG.light; skyU.n.value = num('n'); HALO.opacity = num('gl') * .8; flies.material.uniforms.al.value = .25 + num('n') * .75;
 };
 
 // ---------- polia častíc počítané celé na GPU ----------
@@ -1247,7 +1266,7 @@ if (![30, 60].includes(store.fps)) store.fps = 0;
 // ---------- automatická kvalita: keď klesnú FPS, uberie rozlíšenie a tiene, nie plynulosť ----------
 const DPR = Math.min(devicePixelRatio, small ? 1.75 : 2), TIER = [1, .82, .66, .5];
 let q = small && (navigator.hardwareConcurrency || 8) <= 4 ? 1 : 0, qLock = false, sceneShadow = true;
-const quality = n => { q = n; sceneShadow = n < 2; R.setPixelRatio(Math.max(.6, DPR * TIER[n])); petals.geometry.instanceCount = petals.userData.n * [1, .8, .5, .3][n] | 0; flies.geometry.instanceCount = flies.userData.n * [1, 1, .6, .4][n] | 0; };
+const quality = n => { q = n; sceneShadow = n < 2; R.setPixelRatio(Math.max(.6, DPR * TIER[n])); petals.geometry.instanceCount = petals.userData.n * [1, .8, .5, .3][n] * CFG.petals | 0; flies.geometry.instanceCount = flies.userData.n * [1, 1, .6, .4][n] | 0; };
 // ---------- tempo snímok: displej 30, 60, 90, 120 Hz (aj iné) ----------
 // per = perióda displeja v ms, div = každá koľká obnova sa kreslí (1 = každá)
 const HZ = [30, 60, 90, 120, 144, 165, 240], snapMs = ms => { const f = HZ.find(f => Math.abs(ms * f / 1000 - 1) < .08); return f ? 1000 / f : ms; };
@@ -1353,7 +1372,7 @@ const music = () => {
 const G = { mode: 'menu', dist: 0, score: 0, coins: 0, speed: 0, lane: 0, from: 0, x: 0, y: 0, vy: 0, air: false, slide: 0, stumble: 0, safe: 0, bounce: 0, pw: {}, gen: 0, lastSafe: 0, carts: [], rows: 0, nextBon: 6, t: 0, shake: 0, dead: 0, jb: 0, coy: 0 };
 const say = (s, ms = 1300) => { const m = $('msg'); m.textContent = s; m.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => m.style.opacity = 0, ms); };
 const clear = () => { items.forEach(retire); items = []; coins = []; if (bonus) BON[bonus.k][2].visible = false; bonus = null; };
-const reset = () => { clear(); Object.assign(G, { dist: 0, score: 0, coins: 0, speed: 14, lane: 0, from: 0, x: 0, y: 0, vy: 0, air: false, slide: 0, stumble: 2.2, safe: 0, bounce: 0, pw: {}, gen: -38, lastSafe: 0, carts: [], rows: 0, nextBon: 6, shake: 0, dead: 0, jb: 0, coy: 0, play: 0, nextTurn: 60, warned: false, seen: 0, slow: 1, ease: 0, space: false, sea: false, to: 0, wet: false, ev: 0, d0: 0, v0: 0 }); helmet.visible = false; if (world || turn || segs[0].zone === 'x') { redress(); far1.rotation.y = sky.rotation.y = 0; far2.visible = false; tintK = 0; skyU.sf.value = 1; tintPetals(); } };
+const reset = () => { setCfg(myCfg()); mk = null; quality(q); clear(); Object.assign(G, { dist: 0, score: 0, coins: 0, speed: 14, lane: 0, from: 0, x: 0, y: 0, vy: 0, air: false, slide: 0, stumble: 2.2, safe: 0, bounce: 0, pw: {}, gen: -38, lastSafe: 0, carts: [], rows: 0, nextBon: 6, shake: 0, dead: 0, jb: 0, coy: 0, play: 0, nextTurn: CFG.turn, warned: false, seen: 0, slow: 1, ease: 0, space: false, sea: false, to: 0, wet: false, ev: 0, d0: 0, v0: 0 }); helmet.visible = false; if (world !== CFG.world || turn || segs[0].zone === 'x') { redress(); far1.rotation.y = sky.rotation.y = 0; far2.visible = false; tintK = 0; skyU.sf.value = 1; tintPetals(); } };
 const tintPetals = () => { const W = WORLDS[world], u = petals.material.uniforms; u.p1.value.set(W.p1); u.p2.value.set(W.p2); };
 
 // ---------- denné úlohy ----------
@@ -1415,7 +1434,7 @@ const row = () => {
   }
   // vo vesmíre trvá skok dvakrát dlhšie, preto sú rady ďalej od seba
   // na mori je najrýchlejšie, preto má najväčšie odstupy
-  const gap = G.sea ? speed * (1.3 - .2 * den) + 14 : G.space ? speed * (1.25 - .2 * den) + 9 : speed * (.78 - .12 * den) + 7 + Math.max(0, speed - 31) * .55 * (1 - den);
+  const gap = (G.sea ? speed * (1.3 - .2 * den) + 14 : G.space ? speed * (1.25 - .2 * den) + 9 : speed * (.78 - .12 * den) + 7 + Math.max(0, speed - 31) * .55 * (1 - den)) / CFG.dens;
   // stuha kvetov v medzere, občas rovno trojitá
   const wide = Math.random() < .16, from = z - len - 5, to = z - len - gap + 7;
   for (let q = from; q > to; q -= 1.7) for (let l = -1; l < 2; l++) if (wide || l === safe) coin(l, .8, q);
@@ -1453,13 +1472,13 @@ addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id) return;
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (sw && e.pointerId === sw.id) sw = null; });
 
 const show = m => { G.mode = m; $('menu').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('over').hidden = m !== 'over'; $('pbtn').hidden = m !== 'run'; $('gear').hidden = m !== 'menu'; if (document.activeElement) document.activeElement.blur(); };
-function start() { audio(); newDay(); dress0(); reset(); if (store.up.start) G.pw.shield = lasts('shield'); show('run'); say(foe.start, 1800); honk(); setTimeout(ping, 1500); }
+function start() { audio(); newDay(); dress0(); reset(); if (TEST) { const f = +local('nufko-test-opt').from || 0; if (f) { G.score = f; G.dist = G.seen = lastD = f > 3e4 ? 4e4 : f; } } if (store.up.start) G.pw.shield = lasts('shield'); show('run'); say(foe.start, 1800); honk(); setTimeout(ping, 1500); }
 // po pauze sa odpočíta 3, 2, 1; hra dovtedy stojí a ďalšia pauza odpočítavanie zruší
 let left = 0;
 function pause() { left = 0; show('pause'); }
 function resume() { if (left > 0) { say('', 1); return pause(); } audio(); if (store.count === false) return show('run'); left = 3; $('pause').hidden = true; if (document.activeElement) document.activeElement.blur(); say('3', 700); }
 const menu = () => { reset(); G.speed = 0; tasksUI(); show('menu'); openTab('skin'); };
-const bank = () => { store.coins += G.coins; G.coins = 0; save(); };
+const bank = () => { store.coins += G.coins * CFG.coins; G.coins = 0; save(); };
 const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 const HEROES = [{ n: 'Ňufko', cost: 0, c: '#ffb9a3', d: '#2f4aa0', info: 'Prasiatko v kabátiku.' }, { n: 'Lúč', cost: 33000, c: '#f0c39a', d: '#6b432b', sup: 1, info: 'Opičí bojovník, beží po kĺboch ako šimpanz. Nosí aj kostýmy.' },
   { n: 'Bojová panda', cost: 40000, c: '#fbf7f0', d: '#2b2430', sup: 1, info: 'Majsterka bojových umení. Uteká s rukami dozadu a v menu stojí v bojovom postoji.' },
@@ -1480,6 +1499,7 @@ const TABS = {
   up: { list: UPS }
 };
 let tab = 'skin', sel = store.fit;
+if (TEST) { for (const t of Object.values(TABS)) if (t.own) store[t.own] = t.list.map((_, i) => i); store.coins = 50000; }
 // poškodené alebo staré uloženie nesmie rozbiť obchod
 for (const t of Object.values(TABS)) if (t.cur && (!t.list[store[t.cur]] || !store[t.own].includes(store[t.cur]))) store[t.cur] = 0;
 const swatch = f => f.hue ? 'conic-gradient(#ff4f5e,#ffa62e,#ffe84a,#4fdc7a,#4fb8ff,#b06cff,#ff4f5e)' : `linear-gradient(135deg,${f.robe || f.c} 55%,${f.trim || f.d} 56%)`;
@@ -1544,7 +1564,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 // ---------- online tabuľka ----------
 // Adresa servera z server/README.md (končí na /exec). Kým je prázdna, tabuľka je len v tomto zariadení.
 const API = 'https://script.google.com/macros/s/AKfycby_WT0yhVJz8qahg8_u1uWHjhCFn_QvI2cmNzgcup_fC_Qn17MvbFOa0fVdCAgVgaXY/exec';
-const api = window.NUFKO_API || API;
+const api = TEST ? '' : window.NUFKO_API || API;
 const CLIENT_ID = '27503217334-7phnjr0egnor0hboq403vnuljc7nr1fv.apps.googleusercontent.com';
 const web = /^https?:$/.test(location.protocol);
 if (!Array.isArray(store.runs)) store.runs = [];
@@ -1564,6 +1584,13 @@ const ping = () => {
   try { fetch(api, { method: 'POST', body: JSON.stringify({ a: 'ping', id: tabId, play: ['run', 'dying', 'pause'].includes(G.mode) }) }).catch(() => {}); } catch {}
 };
 setTimeout(ping, 4000); setInterval(ping, 6e4);
+// Nastavenia od správcu sa stiahnu raz pri otvorení stránky a platia od najbližšieho behu; bez spojenia ostanú posledné známe
+(async () => {
+  if (!api || !web) return;
+  try { const d = await call({ a: 'cfg' }); if (!d.cfg || typeof d.cfg !== 'object') return; store.cfg = d.cfg; save(); if (G.mode === 'menu') { reset(); G.speed = 0; } } catch {}
+})();
+// v teste sa zmena z admin stránky prejaví hneď
+if (TEST) addEventListener('storage', e => { if (e.key !== 'nufko-test-cfg') return; const w = CFG.world; setCfg(myCfg()); mk = null; quality(q); if (G.mode === 'menu' && w !== CFG.world) { reset(); G.speed = 0; } });
 const sentMsg = s => { $('sent').textContent = s; $('sent').hidden = !s; };
 // neodoslané behy (bez signálu) počkajú na ďalšiu príležitosť
 let sending = false;
@@ -1656,7 +1683,7 @@ if (web && isSecureContext) {
   if (new URLSearchParams(location.search).has('v')) history.replaceState(null, '', location.pathname);
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; appUI(); });
   addEventListener('appinstalled', () => { ask = null; appUI(); });
-  setTimeout(() => { try { navigator.serviceWorker?.register('sw.js').catch(() => {}); } catch {} }, 3000);
+  if (!TEST) setTimeout(() => { try { navigator.serviceWorker?.register('sw.js').catch(() => {}); } catch {} }, 3000);
 }
 const appUI = () => {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1691,7 +1718,7 @@ $('gfx').onclick = e => { const b = e.target.closest('button'); if (!b) return; 
 $('fpsl').onclick = e => { const b = e.target.closest('button'); if (!b) return; store.fps = +b.dataset.n; avg = budget(); err = 0; qWait = 1.5; save(); gameUI(); };
 $('showfps').onchange = () => { store.showfps = $('showfps').checked; $('fps').textContent = ''; save(); gameUI(); };
 $('count').onchange = () => { store.count = $('count').checked; save(); };
-$('ver').textContent = 'Verzia hry ' + (document.documentElement.dataset.v || '');
+$('ver').textContent = (TEST ? 'TEST · ' : '') + 'Verzia hry ' + (document.documentElement.dataset.v || '');
 $('vibl').hidden = !navigator.vibrate;
 $('vib').onchange = () => { store.vib = $('vib').checked; save(); buzz(40); };
 $('swipe').oninput = () => { store.swipe = +$('swipe').value; gameUI(); };
@@ -1715,7 +1742,7 @@ gameUI(); boardUI(); google_();
 const version = +document.documentElement.dataset.v || 0;
 // kontroluje sa iba raz, pri otvorení stránky
 (async () => {
-  if (!web || !version) return;
+  if (!web || !version || TEST) return;
   try {
     const res = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store', headers: { Range: 'bytes=0-255' } });
     const head = res.ok ? (await res.text()).slice(0, 255) : '', num1 = k => +(head.match(new RegExp(`<html[^>]* data-${k}="(\\d+)"`)) || [])[1], v = num1('v');
@@ -1741,7 +1768,7 @@ const finish = () => {
 };
 const smash = i => { i.hit = true; i.o.visible = false; ring(i.lane * LANE, 1.2, -.5, 3.4, '#ffd166'); burst(i.lane * LANE, 1, -.5, 30, ['#c67748', '#f7c548', '#fff']); play('smash'); };
 const guard = i => {   // vráti true, ak hráča niečo ochránilo
-  if (G.safe > 0) { smash(i); return true; }
+  if (G.safe > 0 || TEST && local('nufko-test-opt').god) { smash(i); return true; }
   if (G.pw.shield) { delete G.pw.shield; G.safe = .8; smash(i); play('shield'); buzz(40); say('Bublina praskla'); return true; }
   return false;
 };
@@ -1787,24 +1814,25 @@ const hits = step => {
 // Rýchlosť rastie bez stropu: po 2 615 m (31) už len logaritmicky, aby sa dalo stále hrať
 // Vo vesmíre začne na 60 % rýchlosti, ktorú mal hráč predtým, a odtiaľ znova rastie
 // Na mori je to o 15 % viac, než bolo doterajšie maximum behu, a ďalej to rastie
-const speedAt = d => G.sea ? G.v0 + 9.75 * Math.log1p((d - G.d0) / 1500) : G.space ? G.v0 * .6 + 9.75 * Math.log1p((d - G.d0) / 1500) : d < 2615 ? 14 + d * .0065 : 31 + 9.75 * Math.log1p((d - 2615) / 1500);
+const baseV = d => G.sea ? G.v0 + 9.75 * Math.log1p((d - G.d0) / 1500) : G.space ? G.v0 * .6 + 9.75 * Math.log1p((d - G.d0) / 1500) : d < 2615 ? 14 + d * .0065 : 31 + 9.75 * Math.log1p((d - 2615) / 1500);
 // Gravitácia vo vesmíre: skok je vyšší a dlhý, v páse asteroidov ešte dlhší. Potiahnutie dole stiahne hráča na zem ako inde.
+const speedAt = d => baseV(d) * CFG.speed;
 const grav = () => !G.space ? GRAV : zone === SPACE + '-1' ? 11 : 15, jumpV = () => G.space ? Math.sqrt(2 * grav() * 3.4) : JUMP;
 // Pri 60 000 bodoch raz za beh: vzlet, záblesk, pristátie na vesmírnej trati. Hráč je celý čas nezraniteľný.
-const EVENT = 6e4, UP = 1.5, DOWN = 1.9, PRIZE = 2000;   // PRIZE = body za splnený event
-const reward = t => { G.score += PRIZE; say(`${t} +${num(PRIZE)} bodov`, 2600); play('buy'); ring(G.x, 1.3, 0, 4, '#ffd166'); burst(G.x, 1.5, 0, 30, ['#ffd166', '#fff3c0', '#fff'], 1.2); };
+const UP = 1.5, DOWN = 1.9;   // body za event a kedy príde, sú v CFG
+const reward = t => { G.score += CFG.prize; say(CFG.prize ? `${t} +${num(CFG.prize)} bodov` : t, 2600); play('buy'); ring(G.x, 1.3, 0, 4, '#ffd166'); burst(G.x, 1.5, 0, 30, ['#ffd166', '#fff3c0', '#fff'], 1.2); };
 // Pri 90 000 bodoch sa vesmírna trať rozpadne, hráč spadne do mora a pokračuje na skútri
-const EVENT2 = 9e4, DIVE = 2.1;
+const DIVE = 2.1;
 const liftOff = () => { G.ev = 1e-6; G.to = SPACE; G.pw.kite && delete G.pw.kite; G.stumble = G.slide = 0; G.air = false; say('Štart do vesmíru!', 1500); play('power'); play('turn'); buzz([40, 40, 80]); ring(G.x, G.y + .1, 0, 5, '#8ff5ff', 1); };
 const fallOff = () => { G.ev = 1e-6; G.to = SEA; G.wet = false; G.pw.kite && delete G.pw.kite; G.stumble = G.slide = 0; coins = []; if (bonus) { BON[bonus.k][2].visible = false; bonus = null; } say('Trať sa rozpadá!', 1500); play('smash'); play('crash'); buzz([60, 40, 60, 40, 120]); G.shake = calm ? 0 : 1; };
 const splash = (k = 1) => { play('splash'); burst(G.x, G.y + .2, .2, 26 * k | 0, ['#fff', '#dffaff', '#7fe6f0'], 1.25 * k, 1.1); ring(G.x, .1, 0, 3.4 * k, '#fff', 1); };
 // spoločný príchod do krajiny, do ktorej sa ide letom
 const enter = (w, y) => {
   G.d0 = G.dist; G.space = w === SPACE; G.sea = w === SEA; clear(); redress(w); zone = w + '-0'; tintPetals(); tintK = 0; far1.rotation.y = sky.rotation.y = 0; far2.visible = false; skyU.sf.value = 1; sign.visible = false;
-  G.gen = -speedAt(G.dist) * 2.4 - 20; G.lastSafe = 0; G.carts = []; G.rows = 0; G.nextTurn = G.play + 60; G.warned = false; G.lane = G.from = 0; G.y = y; helmet.visible = G.space; if (G.space) (heroK ? RIGS[heroK].head : head).add(helmet);
+  G.gen = -speedAt(G.dist) * 2.4 - 20; G.lastSafe = 0; G.carts = []; G.rows = 0; G.nextTurn = G.play + CFG.turn; G.warned = false; G.lane = G.from = 0; G.y = y; helmet.visible = G.space; if (G.space) (heroK ? RIGS[heroK].head : head).add(helmet);
 };
-const enterSpace = () => { G.v0 = speedAt(G.dist); enter(SPACE, 13); };
-const enterSea = () => { G.v0 = Math.max(G.v0, speedAt(G.dist)) * 1.15; enter(SEA, 30); };
+const enterSpace = () => { G.v0 = baseV(G.dist); enter(SPACE, 13); };
+const enterSea = () => { G.v0 = Math.max(G.v0, baseV(G.dist)) * 1.15; enter(SEA, 30); };
 const flight = dt => {
   G.ev += dt; G.air = true; G.vy = 0;
   if (G.to === SEA) {
@@ -1820,11 +1848,11 @@ const flight = dt => {
 };
 const step = dt => {
   // po otočení hra na pol sekundy spomalí na 68 % (o 15 % viac než predtým), aby bol čas zareagovať
-  G.slow += ((G.ease > 0 ? .68 : 1) - G.slow) * (1 - Math.exp(-(G.ease > 0 ? 20 : 10) * dt));
+  G.slow += ((G.ease > 0 ? CFG.slow : 1) - G.slow) * (1 - Math.exp(-(G.ease > 0 ? 20 : 10) * dt));
   G.speed = speedAt(G.dist) * G.slow;
-  const v = G.speed * dt; G.play += dt; if (turn) turn.z += v; if (!turn && !wantTurn && !G.ev && G.score >= EVENT && world < SPACE) liftOff();
+  const v = G.speed * dt; G.play += dt; if (turn) turn.z += v; if (!turn && !wantTurn && !G.ev && G.score >= CFG.ev1 && world < SPACE) liftOff();
   if (!turn && !wantTurn && !G.ev && (G.nextTurn - G.play) * G.speed <= 243) wantTurn = true;
-  if (G.space && !turn && !wantTurn && !G.ev && G.score >= EVENT2) fallOff();
+  if (G.space && !turn && !wantTurn && !G.ev && G.score >= CFG.ev2) fallOff();
   if (world < SPACE && !G.ev && G.dist < 3e4 && Math.floor((G.dist + v) / 5000) > Math.floor(G.dist / 5000)) say('Trať hustne!', 1600);
   G.dist += v; G.score += v * (G.pw.dbl ? 2 : 1); G.gen += v;
   for (const k of ['slide', 'stumble', 'safe', 'bounce', 'jb', 'coy', 'ease']) G[k] = Math.max(0, G[k] - dt);
@@ -1904,7 +1932,7 @@ const draw = dt => {
       { let n = 0; for (const i of items) if (i.o.parent === legs[cur]) items[n++] = i; else retire(i); items.length = n; }
       for (const s of segs) if (s.o.parent !== legs[cur]) { s.o.position.z -= NSEG * SEG; dress(s); }
       xa.o.visible = false; sign.visible = false; far1.rotation.y = sky.rotation.y = 0; far2.visible = false; skyU.sf.value = 0; tintPetals();
-      G.nextTurn += 60; G.warned = false; say(WORLDS[world].name, 2200); task('turn', 1); G.ease = .5; burst(G.x, G.y + 1.2, 0, 40, [WORLDS[world].p1, WORLDS[world].p2, '#fff'], 1.3); ring(G.x, G.y + .08, 0, 5, '#fff', 1);
+      G.nextTurn += CFG.turn; G.warned = false; say(WORLDS[world].name, 2200); task('turn', 1); G.ease = .5; burst(G.x, G.y + 1.2, 0, 40, [WORLDS[world].p1, WORLDS[world].p2, '#fff'], 1.3); ring(G.x, G.y + .08, 0, 5, '#fff', 1);
       zone = world + '-0';
     }
   } else if (xb.o.visible) { xb.o.position.z += adv; if (xb.o.position.z > 44) xb.o.visible = false; }

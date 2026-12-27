@@ -225,6 +225,10 @@ Otvoríš ich ikonou posuvníkov v menu alebo z pauzy.
 
 Na [webovej adrese hry](https://bucala.github.io/prasatko_surfer/) si ju v Nastaveniach pridáš na plochu. Potom ide aj bez internetu. Na iPhone to spravíš v Safari cez **Zdieľať → Pridať na plochu**; hra na ploche tam má vlastné uloženie, takže začína od nuly.
 
+## 🛠️ Správa hry
+
+Majiteľ hry má na adrese [`/admin/`](https://bucala.github.io/prasatko_surfer/admin/) vlastnú stránku so štatistikami, nastaveniami hry, úpravou prostredia a testovacou hrou. Prihlási sa len jeho Google účtom, viac je v [server/README.md](server/README.md).
+
 ## 🏆 Online tabuľka
 
 Hráč sa prvýkrát prihlási priamo v menu: napíše prezývku alebo ťukne na ikonu Google. Potom menu ukazuje už len stav, zmena prezývky a odhlásenie sú v **Nastaveniach → Účet**. Pod tlačidlom **Tabuľka bodov** potom uvidí najlepšie behy za celú históriu aj za tento týždeň a súčet všetkých bodov. Server a nastavenie popisuje [`server/README.md`](server/README.md). Bez spojenia so serverom ostávajú viditeľné behy v tvojom zariadení.

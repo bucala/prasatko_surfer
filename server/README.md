@@ -20,6 +20,14 @@ Hárok **statistiky** v tvojej Google Tabuľke ukazuje počet registrovaných hr
 
 Hárok sa vytvorí sám po aktualizácii servera, keď niekto otvorí hru vo verzii 14 alebo novšej. Hneď ho vytvoríš tak, že v editore vyberieš funkciu **statistiky** a stlačíš **Spustiť**. Hráči so staršou verziou hry sa do práve hrajúcich nerátajú.
 
+## Správa hry (stránka `admin/`)
+Na adrese **https://bucala.github.io/prasatko_surfer/admin/** sa majiteľ prihlási svojím Google účtom a vidí štatistiky, mení nastavenia a prostredie hry a skúša ich v testovacej hre.
+
+- Prístup kontroluje server: overí prihlásenie u Googlu a porovná odtlačok e-mailu s `ADMIN` v [`Code.gs`](Code.gs). Prihlásenie platí najviac 6 hodín.
+- Iný účet nastavíš tak, že do `ADMIN` vložíš SHA-256 odtlačok jeho e-mailu (malými písmenami) v tvare base64.
+- Zverejnené nastavenia dostane hráč pri ďalšom otvorení hry a platia od najbližšieho behu. Server uloží len povolené hodnoty.
+- Denné počty sa zbierajú v hárku `dni`.
+
 ## Vynulovanie tabuľky
 V editore Apps Script vyber hore funkciu **vynulujTabulku** a stlač **Spustiť**. Vynuluje sa len spoločná tabuľka. Prihlásenia, prezývky aj osobné rekordy (stĺpec `rekord`) ostanú, skiny a kvety sú uložené v zariadení hráča a reset sa ich netýka. Pôvodný stav ostane v novom hárku `zaloha …`.
 
