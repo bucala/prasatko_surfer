@@ -21,6 +21,8 @@ Hárok **statistiky** v tvojej Google Tabuľke ukazuje na jednom mieste koľkí 
 Hárok celý prekresľuje skript, vlastné poznámky si píš do iného hárku. Hráči so staršou verziou hry ako 14 sa do práve hrajúcich nerátajú.
 
 ## Príkazy
+Podrobná príručka správcu je v [admin/README.md](../admin/README.md).
+
 Po obnovení Google Tabuľky pribudne hore menu **Ňufko**. Príkazy, ktoré niečo menia hráčom, sa najprv opýtajú. Dajú sa spustiť aj v editore Apps Script, tam sa však nepýtajú.
 
 | Menu | Funkcia v editore | Čo spraví |
