@@ -7,22 +7,90 @@ const MAX_PLAYERS = 5000;
 // Správca hry: odtlačok (SHA-256) jeho Google e-mailu. Samotný e-mail tu nie je, lebo repozitár je verejný.
 const ADMIN = '1zuRKZacuknIEzSFtAfgffm2hKYetsJ69W0GWF33Hrk=';
 
-// Na kontrolu v editore: stlač Run. V zázname sa má ukázať {"best":[...],"total":[...],"week":[...]}.
-function kontrola() { console.log(JSON.stringify(top())); }
+// ==================== PRÍKAZY ====================
+// Najľahšie cez menu „Ňufko“ hore v Google Tabuľke (objaví sa po jej obnovení). Dajú sa spustiť aj tu: vyber funkciu hore a stlač Run.
+//   statistiky           – vytvorí alebo obnoví hárok so všetkými údajmi hry (nič nemaže)
+//   kontrola             – vypíše do záznamu tabuľku bodov, ktorú vidia hráči (nič nemení)
+//   zalohujTabulku       – uloží kópiu hráčov do hárku „kopia …“ (nič nemení)
+//   vynulujTabulku       – POZOR: vynuluje body všetkým, pôvodné uloží do hárku „zaloha …“
+//   vratBodyZoZalohy     – vráti body z posledného vynulovania
+//   predvoleneNastavenia – vráti pôvodnú rýchlosť, prostredie a ostatné nastavenia hry všetkým hráčom
 
-// Vynulovanie tabuľky: v editore vyber túto funkciu a stlač Run. Hráči ostanú prihlásení,
-// zmažú sa len body v tabuľke. Osobný rekord sa uloží do stĺpca „rekord“ a hráčovi ostane. Pôvodné hodnoty ostanú v novom hárku „zaloha …“.
-function vynulujTabulku() {
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
-    const s = sheet(), n = s.getLastRow() - 1;
-    if (n < 1) return;
-    s.copyTo(SpreadsheetApp.getActiveSpreadsheet()).setName('zaloha ' + new Date().toISOString().slice(0, 19).replace(/:/g, '-'));
-    s.getRange(2, HEAD.indexOf('rekord') + 1, n, 1).setValues(rows().map(r => [record(r)]));
-    for (const k of ['najlepsi', 'spolu', 'behy', 'tyzden', 'tyz_bod']) s.getRange(2, HEAD.indexOf(k) + 1, n, 1).setValues(Array.from({ length: n }, () => [0]));
-  } finally { lock.releaseLock(); }
+function statistiky() {
+  locked(() => { sheet(); activeSheet(); drawStats(); });
 }
 
+function kontrola() { console.log(JSON.stringify(top())); }
+
+function zalohujTabulku() { locked(() => copyPlayers('kopia ')); }
+
+// Hráči ostanú prihlásení, zmažú sa len body v tabuľke. Osobný rekord sa uloží do stĺpca „rekord“ a hráčovi ostane.
+function vynulujTabulku() {
+  locked(() => {
+    const s = sheet(), n = s.getLastRow() - 1;
+    if (n < 1) return;
+    copyPlayers('zaloha ');
+    s.getRange(2, HEAD.indexOf('rekord') + 1, n, 1).setValues(rows().map(r => [record(r)]));
+    for (const k of ['najlepsi', 'spolu', 'behy', 'tyzden', 'tyz_bod']) s.getRange(2, HEAD.indexOf(k) + 1, n, 1).setValues(Array.from({ length: n }, () => [0]));
+  });
+}
+
+// Body zo zálohy sa pripočítajú k tým, ktoré hráči nahrali po vynulovaní. Použitá záloha sa premenuje, aby sa nepripočítala dvakrát.
+function vratBodyZoZalohy() {
+  return locked(() => {
+    const z = SpreadsheetApp.getActiveSpreadsheet().getSheets().filter(s => s.getName().indexOf('zaloha ') === 0).sort((a, b) => a.getName() < b.getName() ? 1 : -1)[0];
+    if (!z) return '';
+    const v = z.getDataRange().getValues(), col = k => v[0].indexOf(k), num = (o, k) => col(k) < 0 ? 0 : Number(o[col(k)]) || 0, old = {};
+    v.slice(1).forEach(o => { old[o[col('id')]] = o; });
+    const all = rows();
+    if (!all.length) return '';
+    for (const r of all) {
+      const o = old[r.id]; if (!o) continue;
+      const w = num(o, 'tyzden'), now = Number(r.tyzden) || 0;
+      r.najlepsi = Math.max(Number(r.najlepsi) || 0, num(o, 'najlepsi'));
+      r.spolu = (Number(r.spolu) || 0) + num(o, 'spolu'); r.behy = (Number(r.behy) || 0) + num(o, 'behy');
+      if (w === now) r.tyz_bod = Math.max(Number(r.tyz_bod) || 0, num(o, 'tyz_bod')); else if (w > now) { r.tyzden = w; r.tyz_bod = num(o, 'tyz_bod'); }
+    }
+    for (const k of ['najlepsi', 'spolu', 'behy', 'tyzden', 'tyz_bod']) sheet().getRange(2, HEAD.indexOf(k) + 1, all.length, 1).setValues(all.map(r => [r[k] === '' ? 0 : r[k]]));
+    const name = z.getName(); z.setName('pouzita ' + name); return name;
+  });
+}
+
+function predvoleneNastavenia() { locked(() => setConfig({})); }
+
+// Menu v Google Tabuľke. Pri otvorení tabuľky sa zároveň obnoví hárok „statistiky“.
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Ňufko')
+    .addItem('Obnoviť štatistiky', 'statistiky')
+    .addItem('Zálohovať hráčov', 'menuZaloha')
+    .addSeparator()
+    .addItem('Vynulovať tabuľku bodov…', 'menuVynulovat')
+    .addItem('Vrátiť body zo zálohy…', 'menuVratit')
+    .addItem('Predvolené nastavenia hry…', 'menuPredvolene')
+    .addToUi();
+  try { statistiky(); } catch (e) { console.error(e); }
+}
+function ask(title, text) { const ui = SpreadsheetApp.getUi(); return ui.alert(title, text, ui.ButtonSet.YES_NO) === ui.Button.YES; }
+const tell = t => SpreadsheetApp.getActiveSpreadsheet().toast(t, 'Ňufko', 8);
+function menuZaloha() { zalohujTabulku(); tell('Hráči sú uložení v novom hárku „kopia …“.'); }
+function menuVynulovat() {
+  if (!ask('Vynulovať tabuľku bodov?', 'Všetkým hráčom sa v spoločnej tabuľke vynulujú body. Prihlásenie, osobné rekordy, kvety a skiny ostanú. Pôvodné body sa uložia do zálohy.')) return;
+  vynulujTabulku(); statistiky(); tell('Tabuľka je vynulovaná, záloha je v hárku „zaloha …“.');
+}
+function menuVratit() {
+  if (!ask('Vrátiť body zo zálohy?', 'Body z posledného vynulovania sa pripočítajú k terajším.')) return;
+  const n = vratBodyZoZalohy(); statistiky(); tell(n ? 'Body sú späť z hárku „' + n + '“.' : 'Nenašla sa žiadna záloha z vynulovania.');
+}
+function menuPredvolene() {
+  if (!ask('Vrátiť predvolené nastavenia?', 'Zmení sa rýchlosť, prostredie a ostatné nastavenia hry pre všetkých hráčov na pôvodné hodnoty.')) return;
+  predvoleneNastavenia(); statistiky(); tell('Hra má predvolené nastavenia.');
+}
+
+function locked(f) { const lock = LockService.getScriptLock(); lock.waitLock(20000); try { return f(); } finally { lock.releaseLock(); } }
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+const copyPlayers = pre => sheet().copyTo(SpreadsheetApp.getActiveSpreadsheet()).setName(pre + stamp());
+
+// ==================== SERVER HRY ====================
 function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
@@ -151,33 +219,54 @@ function run(token, x) {
 
 // ---------- štatistiky len pre majiteľa tabuľky ----------
 // Hárok „statistiky“ vidí len ten, komu patrí táto Google Tabuľka. Do hry sa z neho nič neposiela.
-// Vytvorí sa sám po prvom hráčovi s novou verziou hry, alebo hneď po spustení tejto funkcie v editore.
-function statistiky() {
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try { sheet(); activeSheet(); } finally { lock.releaseLock(); }
-}
+// Celý ho kreslí skript, vlastné poznámky si píš do iného hárku.
 const ACTIVE_ROWS = 2000;
 function activeSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let a = ss.getSheetByName('aktivni');
   if (!a) { a = ss.insertSheet('aktivni'); a.appendRow(['id', 'naposledy', 'hra']); a.hideSheet(); }
-  if (!ss.getSheetByName('statistiky')) {
-    // vzorce sa prepočítajú každú minútu, aj keď práve nikto nehrá
-    const s = ss.insertSheet('statistiky', 0), live = 'aktivni!B2:B>NOW()-2/1440';
-    s.getRange(1, 1, 7, 2).setValues([
-      ['Ňufko – štatistiky', ''],
-      ['Registrovaní hráči', '=COUNTA(hraci!A2:A)'],
-      ['z toho cez Google', '=COUNTA(hraci!A2:A)-COUNTIF(hraci!A2:A;"host:*")'],
-      ['Práve hrajú', '=SUMPRODUCT((' + live + ')*(aktivni!C2:C=1))'],
-      ['Majú otvorenú hru', '=SUMPRODUCT((' + live + ')*1)'],
-      ['Hrali tento týždeň (registrovaní)', '=SUMPRODUCT((hraci!I2:I=INT((NOW()-25566)/7))*1)'],
-      ['Obnovuje sa každú minútu. Posledné zmeny môžu meškať asi 2 minúty.', '']
-    ]);
-    s.getRange(1, 1, 6, 2).setFontSize(16); s.getRange(1, 1, 1, 2).setFontWeight('bold'); s.getRange(4, 1, 1, 2).setFontWeight('bold').setBackground('#ffe3ec');
-    s.setColumnWidth(1, 380); s.setColumnWidth(2, 120);
-    ss.setRecalculationInterval(SpreadsheetApp.RecalculationInterval.MINUTE);
-  }
+  if (!ss.getSheetByName('statistiky')) drawStats();
   return a;
+}
+const LABELS = { speed: 'Rýchlosť hry', dens: 'Hustota prekážok', coins: 'Kvety za beh (násobok)', ev1: 'Vesmír od bodov', ev2: 'More od bodov', prize: 'Body za event', slow: 'Rýchlosť po zákrute', turn: 'Zákruta každých (s)', world: 'Začiatočná krajina', time: 'Denná doba', petals: 'Lietajúce lupienky', light: 'Jas', tone: 'Nádych oblohy' };
+const NAMES = { world: ['Sakurová krajina', 'Javorové hory', 'Snehové kráľovstvo', 'Mesto lampiónov'], time: ['Strieda sa', 'Deň', 'Západ slnka', 'Noc'], tone: ['Pôvodný', 'Ružový', 'Zlatý', 'Modrý', 'Zelený', 'Fialový'] };
+function drawStats() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), s = ss.getSheetByName('statistiky') || ss.insertSheet('statistiky', 0);
+  const all = rows(), now = week(Date.now()), cfg = config(), live = 'aktivni!B2:B>NOW()-2/1440';
+  s.clear();
+  if (s.getMaxRows() < all.length + 3) s.insertRowsAfter(s.getMaxRows(), all.length + 3 - s.getMaxRows());
+  if (s.getMaxColumns() < 20) s.insertColumnsAfter(s.getMaxColumns(), 20 - s.getMaxColumns());
+  const block = (col, title, head, list) => {
+    const w = head.length;
+    s.getRange(1, col, 1, 1).setValues([[title]]).setFontSize(14).setFontWeight('bold');
+    s.getRange(2, col, 1, w).setValues([head]).setFontWeight('bold').setBackground('#ffe3ec');
+    if (list.length) s.getRange(3, col, list.length, w).setValues(list);
+  };
+  // prvý blok sú vzorce, prepočítajú sa každú minútu, aj keď práve nikto nehrá
+  block(1, 'Ňufko – teraz a spolu', ['Údaj', 'Hodnota'], [
+    ['Registrovaní hráči', '=COUNTA(hraci!A2:A)'],
+    ['z toho cez Google', '=COUNTA(hraci!A2:A)-COUNTIF(hraci!A2:A;"host:*")'],
+    ['Práve hrajú', '=SUMPRODUCT((' + live + ')*(aktivni!C2:C=1))'],
+    ['Majú otvorenú hru', '=SUMPRODUCT((' + live + ')*1)'],
+    ['Hrali tento týždeň (registrovaní)', '=SUMPRODUCT((hraci!I2:I=INT((NOW()-25566)/7))*1)'],
+    ['Odohrané behy', '=SUM(hraci!E2:E)'],
+    ['Body spolu', '=SUM(hraci!D2:D)'],
+    ['Najlepší beh v tabuľke', '=MAX(hraci!C2:C)'],
+    ['Ostatné stĺpce sú z', new Date()]
+  ]);
+  block(4, 'Všetci hráči', ['Poradie', 'Prezývka', 'Najlepší beh', 'Spolu bodov', 'Behy', 'Tento týždeň', 'Osobný rekord', 'Naposledy hral', 'Prihlásenie'],
+    all.sort((a, b) => b.najlepsi - a.najlepsi || record(b) - record(a)).map((r, i) => [i + 1, r.prezyvka, r.najlepsi, r.spolu, r.behy, r.tyzden === now ? r.tyz_bod : 0, record(r), r.posledny > 0 ? new Date(Number(r.posledny)) : '', String(r.id).startsWith('host:') ? 'prezývka' : 'Google']));
+  block(14, 'Posledných 30 dní', ['Deň', 'Behy', 'Noví hráči', 'Najviac naraz'],
+    daySheet().getDataRange().getValues().slice(1).slice(-30).reverse().map(r => { const d = String(r[0]); return [d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6), r[1], r[2], r[3]]; }));
+  block(19, 'Nastavenia hry', ['Nastavenie', 'Hodnota'], Object.keys(RULES).map(k => {
+    const v = typeof cfg[k] === 'number' ? cfg[k] : RULES[k][0];
+    return [LABELS[k], NAMES[k] ? NAMES[k][v - RULES[k][1]] : v];
+  }));
+  s.getRange(5, 1, 1, 2).setFontWeight('bold');
+  s.getRange(11, 2, 1, 1).setNumberFormat('d.m.yyyy h:mm'); s.getRange(3, 11, Math.max(1, all.length), 1).setNumberFormat('d.m.yyyy h:mm');
+  [[1, 250], [2, 130], [5, 150], [11, 130], [19, 190], [20, 140]].forEach(c => s.setColumnWidth(c[0], c[1]));
+  s.setFrozenRows(2);
+  ss.setRecalculationInterval(SpreadsheetApp.RecalculationInterval.MINUTE);
 }
 // Otvorená hra sa raz za minútu ozve náhodným číslom, ktoré nie je spojené s hráčom.
 function ping(id, play) {
