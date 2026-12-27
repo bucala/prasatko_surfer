@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sk" data-v="13" data-min="8">
+<html lang="sk" data-v="14" data-min="8">
 <head>
 <meta charset="utf-8">
 <title>Ňufko: Sakura beh</title>
@@ -1114,8 +1114,44 @@ const spider = new T.Group(), sLegs = [], rabbit = new T.Group(), rEars = [], rF
   tHead.add(make(p(fine, G1, 0, .08, -.14, .27, .25, .3), p(cyl, G1, 0, -.02, .08, .15, .34, .15, 1.2), p(box, VERM, 0, .24, -.14, .52, .09, .5), p(box, VERM, .1, .2, .14, .07, .05, .3, .4, .4), ...eyes(.11, .11, -.38, .085), p(box, INK, 0, -.05, -.41, .16, .025, .03))); turtle.add(tHead);
   for (const s of [-1, 1]) for (const z of [-.3, .5]) { const l = new T.Group(); l.position.set(s * .5, .52, z); l.add(make(p(fine, G1, s * .06, -.2, 0, .17, .3, .19), p(fine, '#fff1c8', s * .06, -.45, -.15, .13, .05, .08))); turtle.add(l); tLegs.push(l); }
 }
-spider.scale.setScalar(.72); turtle.scale.setScalar(.85); rabbit.scale.setScalar(.9);
-for (const m of [spider, rabbit, turtle]) { m.visible = false; scene.add(m); }
+// plyšový macík: látkové švy, gombíkové oko, záplata a mašľa
+const teddy = new T.Group(), dHead = new T.Group(), dArms = [], dLegs = [], dBow = new T.Group();
+// kváder so zaoblenými hranami (telo a hlava robota)
+const soft = (e, a = 24, b = 16) => { const g = new T.SphereGeometry(1, a, b), P = g.attributes.position, N = g.attributes.normal, f = (v, k) => Math.sign(v) * Math.abs(v) ** k; for (let i = 0; i < P.count; i++) { const v = [P.getX(i), P.getY(i), P.getZ(i)], n = v.map(q => f(q, 2 - e)), l = Math.hypot(...n) || 1; P.setXYZ(i, ...v.map(q => f(q, e))); N.setXYZ(i, n[0] / l, n[1] / l, n[2] / l); } return g; };
+const robot = new T.Group(), oHead = new T.Group(), oArms = [], oLegs = [], oTop = new T.Group();
+{
+  const A = '#c98a52', A2 = '#e6b27c', M = '#f6dcb4', D = '#8a5a34', R1 = '#e5484d', TH = new T.TorusGeometry(1, .045, 5, 26, 3.14), tor = (r, t) => new T.TorusGeometry(r, t, 7, 28);
+  teddy.add(make(F(p(fine, A, 0, .74, .02, .47, .5, .42), A2), p(fine, M, 0, .72, -.13, .33, .37, .3), p(fine, A2, 0, .5, .42, .14, .14, .12), ...[.92, .8, .68, .56].map(y => p(box, D, 0, y, -.425 + Math.abs(y - .74) * .22, .09, .022, .02)),
+    p(box, '#6fa8dc', .27, .9, .335, .24, .24, .05, -.35, .55, .2), ...[[.16, .99], [.36, .97], [.18, .8], [.36, .82]].map(([x, y]) => p(box, '#fff6ea', x, y, .4 - x * .22, .07, .02, .03, 0, .5, .8)), p(tor(.3, .055), R1, 0, 1.17, -.02, 1, 1, 1, 1.57)));
+  dBow.position.set(0, 1.12, -.36); dBow.add(make(...[-1, 1].flatMap(s => [p(fine, R1, s * .16, .01, 0, .15, .11, .06, 0, 0, s * .25), p(box, '#c22f3a', s * .07, -.13, .02, .07, .2, .03, 0, 0, s * .35)]), p(ball, '#ff7a7a', 0, 0, -.03, .065))); teddy.add(dBow);
+  dHead.position.set(0, 1.2, -.02);
+  dHead.add(make(F(p(fine, A, 0, .36, 0, .5, .45, .43), A2), p(fine, M, 0, .24, -.34, .23, .18, .19), p(fine, '#3a2216', 0, .33, -.52, .08, .055, .05), p(box, D, 0, .235, -.53, .022, .12, .02), ...[-1, 1].map(s => p(TH, D, s * .06, .185, -.515, .06, .055, .5, 0, 0, 3.14)),
+    p(fine, '#2a1812', -.19, .44, -.385, .068, .078, .045), p(ball, '#fff', -.205, .47, -.428, .02), p(cyl, '#3f78c9', .19, .44, -.4, .085, .035, .085, 1.5), p(tor(.08, .014), '#2a558f', .19, .44, -.42), ...[.6, -.6].map(a => p(box, '#fff6ea', .19, .44, -.43, .075, .016, .015, 0, 0, a + .18)),
+    ...[-1, 1].flatMap(s => [p(fine, A, s * .37, .74, .02, .17, .17, .09), p(fine, M, s * .37, .735, -.05, .105, .105, .05), p(box, D, s * .19, .575, -.4, .15, .028, .03, 0, 0, s * .4), p(fine, '#f09a86', s * .32, .25, -.32, .075, .05, .03)]), ...[-.12, -.04, .04, .12].map(y => p(box, D, y * .3, .62 + y, -.36 + (y + .12) * .55, .08, .018, .02)))); teddy.add(dHead);
+  for (const s of [-1, 1]) {
+    const a = new T.Group(); a.position.set(s * .4, 1.02, 0); a.add(make(F(p(fine, A, s * .06, -.2, -.02, .15, .29, .16), A2), p(fine, M, s * .07, -.42, -.09, .1, .08, .09))); teddy.add(a); dArms.push(a);
+    const l = new T.Group(); l.position.set(s * .24, .4, 0); l.add(make(F(p(fine, A, 0, -.1, 0, .18, .25, .19), A2), p(fine, A, 0, -.29, -.09, .165, .11, .23), p(fine, M, 0, -.29, -.29, .1, .08, .04))); teddy.add(l); dLegs.push(l);
+  }
+  // robot podľa predlohy: šedomodrá hlava s nitmi, plstené oči, dlhý oranžový nos, zelená vesta, pruhované rukávy
+  const H = '#7f93a8', H2 = '#a9bac9', K = '#3d4656', O = '#ef6a26', O2 = '#ff9550', V = '#7fb556', V2 = '#a3d478', E = '#6d8791', Q = soft(.42), Q2 = soft(.5, 14, 10), rivet = (x, y, z) => p(ball, '#fff3cf', x, y, z, .019);
+  robot.add(make(F(p(Q, V, 0, .96, 0, .46, .36, .34), V2), F(p(Q, H, 0, .62, 0, .49, .17, .37), H2), p(Q, K, 0, .79, 0, .485, .03, .365), p(Q, K, 0, 1.29, 0, .33, .06, .25),
+    p(box, K, 0, 1.02, -.325, .035, .46, .05), ...[-1, 1].map(s => p(box, K, s * .32, 1.02, -.315, .03, .46, .05)), p(box, K, -.16, 1.06, -.33, .32, .03, .04), p(box, K, -.16, .9, -.33, .32, .03, .04), ...[1.18, 1.07, .96, .85].map(y => p(cyl, K, .12, y, -.345, .036, .05, .036, 1.57)), ...[-.36, -.18, 0, .18, .36].map(x => rivet(x, .72, -.375 + Math.abs(x) * .06)),
+    p(Q2, K, 0, 1, .36, .27, .22, .07), p(Q2, O, 0, 1, .42, .2, .15, .04), ...[-.09, 0, .09].map(y => p(box, K, 0, 1 + y, .46, .26, .025, .02)), p(cyl, '#ffd166', 0, .62, .4, .035, .16, .035, 1.57), ...[-1, 1].map(s => p(tor(.055, .02), '#ffd166', s * .06, .62, .49, 1, 1, 1, 0, 0, 0))));
+  oHead.position.set(0, 1.3, 0);
+  oHead.add(make(F(p(Q, H, 0, .46, 0, .6, .46, .45), H2), p(Q, '#ecd9bb', 0, .41, -.12, .5, .36, .37), p(Q2, '#e0995c', 0, .24, -.17, .47, .16, .33), p(Q2, '#ecd9bb', 0, .31, -.18, .4, .18, .345),
+    ...[-.42, -.28, -.14, 0, .14, .28, .42].map(x => rivet(x, .82, -.4)), ...[.14, .28, .42, .56, .7].flatMap(y => [-1, 1].map(s => rivet(s * .53, y, -.36))),
+    ...[-1, 1].flatMap(s => [p(cyl, E, s * .235, .5, -.49, .165, .07, .165, 1.57), p(tor(.135, .045), '#87a3ab', s * .235, .5, -.525), p(fine, '#fffdf4', s * .235, .5, -.51, .108, .108, .075), p(fine, '#7a4526', s * .215, .49, -.565, .05, .055, .035), p(ball, INK, s * .213, .49, -.588, .028, .032, .018), p(ball, '#fff', s * .213 - .02, .515, -.6, .012),
+      ...[[.3, .27], [.37, .3], [.34, .22], [.41, .24]].map(([x, y]) => p(ball, '#b5622a', s * x, y, -.515, .016, .016, .01)), p(cyl, O, s * .63, .44, 0, .13, .1, .13, 0, 0, 1.57), p(cyl, K, s * .71, .44, 0, .06, .16, .06, 0, 0, 1.57), ...[0, 1].map(i => p(cyl, K, s * (.74 + i * .055), .44, 0, .085, .02, .085, 0, 0, 1.57)), p(cyl, K, s * .82, .44, 0, .13, .035, .13, 0, 0, 1.57)]),
+    p(taper, O, 0, .5, -.56, .055, .3, .05, .12), p(fine, O2, 0, .35, -.6, .085, .075, .085), p(new T.TorusGeometry(.2, .016, 6, 18, 2.2), '#3a2a2a', 0, .37, -.522, 1, 1, 1, 0, 0, -2.67),
+    p(Q2, '#5d7480', 0, .93, 0, .3, .05, .23), p(Q2, O, 0, 1.02, 0, .22, .09, .17), ...[-.14, 0, .14].map(x => rivet(x, 1.02, -.175)), p(Q2, K, 0, .5, .44, .3, .22, .04), ...[-.1, 0, .1].map(y => p(box, H2, 0, .5 + y, .48, .4, .03, .02)))); robot.add(oHead);
+  oTop.position.set(0, 1.08, 0); oTop.add(make(p(cyl, E, 0, .08, 0, .05, .2, .05), p(cyl, '#8fb0ba', 0, .05, 0, .075, .05, .075), F(p(fine, O, 0, .26, 0, .13), O2))); oHead.add(oTop);
+  for (const s of [-1, 1]) {
+    const a = new T.Group(); a.position.set(s * .5, 1.16, 0); a.add(make(...[0, 1, 2, 3, 4, 5, 6].map(i => p(cyl, i % 2 ? '#f4f0e6' : '#22242e', s * .02, -.02 - i * .062, 0, .082, .064, .082)), F(p(fine, O, s * .02, -.52, -.04, .115, .12, .13), O2), p(fine, O2, s * -.08, -.48, -.1, .055, .08, .06, 0, 0, s * .5), p(Q2, H, s * .01, .01, 0, .12, .09, .12))); robot.add(a); oArms.push(a);
+    const l = new T.Group(); l.position.set(s * .23, .5, 0); l.add(make(...[0, 1, 2, 3, 4].map(i => p(cyl, i % 2 ? O : '#22242e', 0, -.05 - i * .055, 0, .085, .057, .085)), F(p(Q2, H, 0, -.4, -.1, .17, .1, .27), H2), p(Q2, V, 0, -.36, -.02, .15, .09, .15), p(Q2, K, 0, -.47, -.1, .18, .03, .285))); robot.add(l); oLegs.push(l);
+  }
+}
+teddy.scale.setScalar(.8); robot.scale.setScalar(.84); spider.scale.setScalar(.72); turtle.scale.setScalar(.85); rabbit.scale.setScalar(.9);
+for (const m of [spider, rabbit, turtle, teddy, robot]) { m.visible = false; scene.add(m); }
 // text hlášok, model a jeho pohyb
 const FOES = [
   { n: 'Hus', cost: 0, c: '#fff', d: '#ff8a1f', m: goose, start: 'Utekaj, hus je za tebou!', warn: 'Pozor, hus!', die: 'Hus ťa dobehla', wait: 'Hus zatiaľ počká.', anim: t => {
@@ -1126,7 +1162,14 @@ const FOES = [
   { n: 'Zajac', cost: 3400, c: '#fff', d: '#ffa9bc', m: rabbit, start: 'Utekaj, zajac je za tebou!', warn: 'Pozor, zajac!', die: 'Zajac ťa dobehol', wait: 'Zajac zatiaľ počká.', anim: t => {
     const h = Math.sin(t * 9); rabbit.position.y = Math.abs(h) * .55; rabbit.rotation.x = Math.cos(t * 9) * (h > 0 ? .18 : -.18); rEars.forEach((e, i) => { e.rotation.x = .25 + Math.abs(h) * .55; e.rotation.z = (i ? -1 : 1) * .18; }); rFeet.forEach(f => f.rotation.x = -Math.abs(h) * .9); } },
   { n: 'Korytnačka', cost: 6700, c: '#6cbf5f', d: '#2f7a4a', m: turtle, start: 'Utekaj, korytnačka je za tebou!', warn: 'Pozor, korytnačka!', die: 'Korytnačka ťa dobehla', wait: 'Korytnačka zatiaľ počká.', anim: t => {
-    turtle.position.y = Math.abs(Math.sin(t * 13)) * .07; turtle.rotation.z = Math.sin(t * 13) * .05; tHead.position.z = -.68 + Math.sin(t * 6.5) * .09; tLegs.forEach((l, i) => l.rotation.x = Math.sin(t * 13 + (i === 1 || i === 2 ? 3.14 : 0)) * .8); } }
+    turtle.position.y = Math.abs(Math.sin(t * 13)) * .07; turtle.rotation.z = Math.sin(t * 13) * .05; tHead.position.z = -.68 + Math.sin(t * 6.5) * .09; tLegs.forEach((l, i) => l.rotation.x = Math.sin(t * 13 + (i === 1 || i === 2 ? 3.14 : 0)) * .8); } },
+  { n: 'Plyšový macík', cost: 9000, c: '#c98a52', d: '#f6dcb4', m: teddy, start: 'Utekaj, macík je za tebou!', warn: 'Pozor, macík!', die: 'Macík ťa vyobjímal', wait: 'Macík zatiaľ počká.', anim: t => {
+    const s = Math.sin(t * 12); teddy.position.y = Math.abs(s) * .16; teddy.rotation.z = s * .13; dHead.rotation.z = -s * .12; dHead.rotation.x = Math.sin(t * 6) * .06; dBow.rotation.z = s * .15;
+    dArms.forEach((a, i) => { const d = i ? 1 : -1; a.rotation.x = 1.5 + Math.sin(t * 12 + i * 3.14) * .3; a.rotation.z = d * .3; }); dLegs.forEach((l, i) => l.rotation.x = Math.sin(t * 12 + i * 3.14) * .85); } },
+  { n: 'Robot Nitko', cost: 12000, c: '#7f93a8', d: '#ef6a26', m: robot, start: 'Utekaj, robot je za tebou!', warn: 'Pozor, robot!', die: 'Robot ťa dobehol', wait: 'Robot zatiaľ počká.', anim: t => {
+    // trhaný mechanický krok: poloha chvíľu stojí a potom preskočí
+    const s = Math.sin(t * 10), q = Math.tanh(s * 2.6); robot.position.y = Math.abs(s) * .1; robot.rotation.z = q * .07; oHead.rotation.y = Math.tanh(Math.sin(t * 2.2) * 4) * .22; oHead.rotation.z = -q * .06; oTop.rotation.z = Math.sin(t * 20) * .16;
+    oArms.forEach((a, i) => { const d = i ? 1 : -1; a.rotation.x = .75 + q * d * .6; a.rotation.z = d * .22; }); oLegs.forEach((l, i) => l.rotation.x = q * (i ? -1 : 1) * .75); } }
 ];
 let foe = FOES[store.foe];
 const setFoe = k => { for (const f of FOES) f.m.visible = false; foe = FOES[k]; $('pmsg').textContent = foe.wait; };
@@ -1247,13 +1290,13 @@ const audio = () => {
 for (const n of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => { if (!AC || AC.state !== 'running') audio(); }, { capture: true, passive: true });
 // Zvukové efekty (ElevenLabs Sound Effects), nahrávky sú v značkách <script> s id "s-názov"
 // Číslo je základná hlasitosť. Efekty sú zámerne tichšie, aby vynikla hudba.
-const SFX = { jump: .45, land: .25, slide: .45, swish: .3, flower: .3, power: .55, fly: .5, shield: .55, smash: .55, crash: .7, stumble: .55, goose: .55, spider: .55, rabbit: .55, turtle: .55, turn: .55, buy: .6, click: .45, splash: .5 }, sfx = {};
+const SFX = { jump: .45, land: .25, slide: .45, swish: .3, flower: .3, power: .55, fly: .5, shield: .55, smash: .55, crash: .7, stumble: .55, goose: .55, spider: .55, rabbit: .55, turtle: .55, turn: .55, buy: .6, click: .45, splash: .5, teddy: .5, robot: .4 }, sfx = {};
 const play = (name, rate = 1) => {
   if (!AC || !sfx[name] || !level(name)) return;
   const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = sfx[name]; src.playbackRate.value = rate; g.gain.value = SFX[name] * level(name); src.connect(g).connect(master); src.start(0, 0, 2);
 };
 const buzz = ms => { if (store.vib !== false) try { navigator.vibrate?.(ms); } catch {} };
-const honk = () => play(['goose', 'spider', 'rabbit', 'turtle'][FOES.indexOf(foe)]);
+const honk = () => play(['goose', 'spider', 'rabbit', 'turtle', 'teddy', 'robot'][FOES.indexOf(foe)]);
 // stupnica pre zbieranie kvetov: pri sérii ide tón vyššie
 const PENTA = [0, 0, 2, 2, 5, 5, 7, 7];   // A, B, D, E: ladí s hudbou v každej krajine
 // Podmazová hudba (ElevenLabs Music): jedna slučka pre každú krajinu, v poradí WORLDS.
@@ -1268,8 +1311,12 @@ const loadAudio = () => {
     const n = AC.sampleRate * .7 | 0, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); let y = 0;
     for (let i = 0; i < n; i++) { const t = i / n; y += (Math.random() * 2 - 1 - y) * (.55 * (1 - t) ** 2 + .04); d[i] = y * Math.min(1, t * 40) * (1 - t) ** 2.4 * 1.3; }
     sfx.splash = b;
+    // macík zapíska ako stlačená hračka, robot zapípa
+    const tone = (len, fn) => { const r = AC.sampleRate, o = AC.createBuffer(1, r * len | 0, r), d = o.getChannelData(0); let ph = 0; for (let i = 0; i < d.length; i++) { const t = i / r, [hz, amp, sq] = fn(t); ph += hz / r * 6.2832; const w = Math.sin(ph); d[i] = amp * (sq ? Math.tanh(w * sq) * .6 : w * .75 + Math.sin(ph * 2) * .25); } return o; };
+    sfx.teddy = tone(.62, t => { const u = t % .3 / .3; return t > .6 ? [600, 0] : [620 + Math.sin(u * 3.14) * 520, Math.sin(u * 3.14) ** .7 * .55]; });
+    sfx.robot = tone(.72, t => { const i = Math.min(5, t / .12 | 0), u = t % .12 / .12; return [[523, 784, 440, 988, 659, 1175][i], u < .8 ? Math.min(1, u * 12, (.8 - u) * 12) * .4 : 0, 2.2]; });
   }
-  Object.keys(SFX).filter(n => n !== 'splash').forEach(async n => { try { sfx[n] = await decode('s-' + n); } catch {} });
+  Object.keys(SFX).filter(n => !sfx[n]).forEach(async n => { try { sfx[n] = await decode('s-' + n); } catch {} });
 };
 let wind = null;
 const flying = on => {   // vietor počas letu na šarkanovi
@@ -1616,7 +1663,7 @@ const MIX = [
   ['Pohyb', { jump: 'Skok', land: 'Dopad', slide: 'Sklz', swish: 'Zmena pruhu', fly: 'Let na šarkanovi', splash: 'Čľupnutie do vody' }],
   ['Zbieranie', { flower: 'Kvety', power: 'Bonusy' }],
   ['Nárazy', { stumble: 'Zakopnutie', smash: 'Rozbitie prekážky', shield: 'Prasknutie bubliny', crash: 'Koniec behu' }],
-  ['Naháňači', { goose: 'Hus', spider: 'Pavúk', rabbit: 'Zajac', turtle: 'Korytnačka' }],
+  ['Naháňači', { goose: 'Hus', spider: 'Pavúk', rabbit: 'Zajac', turtle: 'Korytnačka', teddy: 'Macík', robot: 'Robot' }],
   ['Ostatné', { turn: 'Odbočka', buy: 'Nákup', click: 'Tlačidlá' }]
 ];
 if (!store.vol || typeof store.vol !== 'object' || Array.isArray(store.vol)) store.vol = {};
