@@ -96,7 +96,7 @@ stateDiagram-v2
 <a id="krajiny"></a>
 ## 🗺️ Krajiny
 
-Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko ju zabehne sám, po otočení hra na pol sekundy mierne spomalí a okolo rohu nie sú žiadne prekážky.
+Po každej minúte behu príde pravouhlá odbočka do ďalšej krajiny. Ňufko ju zabehne sám, po otočení hra na pol sekundy spomalí a okolo rohu nie sú žiadne prekážky.
 
 <div align="center">
 <img src="docs/odbocka.gif" width="560" alt="Animácia: Ňufko odbočí doprava zo sakurovej krajiny do jesenných javorových hôr">
@@ -109,11 +109,13 @@ flowchart LR
     C -- "1 min, vpravo" --> D["🏮 Mesto lampiónov"]
     D -- "1 min, vľavo" --> A
     A & B & C & D -. "60 000 bodov" .-> E["🚀 Vesmír"]
+    E -- "90 000 bodov, pád do vody" --> F["🌴 Tropické more"]
     style A fill:#ffc9d8,stroke:#c2476f,color:#4a1736
     style B fill:#f6b04a,stroke:#a8481c,color:#4a1736
     style C fill:#dcebfa,stroke:#4f7fb5,color:#4a1736
     style D fill:#4a4478,stroke:#ffb547,color:#fff
     style E fill:#17143c,stroke:#5ff0ff,color:#fff
+    style F fill:#12b0c6,stroke:#ffd166,color:#06303a
 ```
 
 <table>
@@ -131,16 +133,27 @@ flowchart LR
 <tr>
 <td colspan="2"><img src="docs/vesmir.jpg" alt="Ňufko skáče na trati voľne plávajúcej vo vesmíre medzi planétami a asteroidmi"><br><b>🚀 Vesmír (od 60 000 bodov)</b><br>orbitálna stanica a pás asteroidov so slabou gravitáciou</td>
 </tr>
+<tr>
+<td colspan="2"><img src="docs/more.jpg" alt="Ňufko na vodnom skútri mieri medzi útesmi a palmami ku skalnej bráne"><br><b>🌴 Tropické more (od 90 000 bodov)</b><br>jazda na vodnom skútri medzi palmovou plážou, chatkami na vode a koralovou lagúnou</td>
+</tr>
 </table>
 
 ### 🚀 Vesmírna udalosť
 
-Pri **60 000 bodoch** v jednom behu Ňufko vzlietne a pristane na vesmírnej trati. Počas letu sa mu nič nestane.
+Pri **60 000 bodoch** v jednom behu Ňufko vzlietne a pristane na vesmírnej trati. Počas letu sa mu nič nestane. Za splnenú udalosť dostane **2 000 bodov**.
 
 - Rýchlosť klesne na 60 % a odtiaľ znova rastie bez stropu.
 - Skok je vyšší a trvá asi dvakrát dlhšie. V páse asteroidov je gravitácia ešte slabšia, takže sa dopad odhaduje inak.
 - Potiahnutie nadol počas skoku stiahne Ňufka na zem, vo vesmíre o niečo pomalšie. Pomalší je vo vzduchu aj posun do strany.
-- Vo vesmíre ostáva až do konca behu.
+- Vo vesmíre ostáva do 90 000 bodov.
+
+### 🌴 Pád do mora
+
+Pri **90 000 bodoch** sa vesmírna trať rozpadne, Ňufko spadne do vody a vynorí sa na vodnom skútri. Aj tu dostane **2 000 bodov**. Na mori ostáva až do konca behu.
+
+- Je to najrýchlejšia časť hry. Začína asi na 72 m/s a ďalej zrýchľuje, prekážky majú preto väčšie rozostupy.
+- Gravitácia je znova normálna.
+- Nové prekážky: 🦈 žralok pláva oproti a dá sa preskočiť, 🪨 útes treba obísť a 🌊 vlna cez celú trať sa preskakuje.
 
 <a id="skiny"></a>
 ## 🐷 Skiny
@@ -184,8 +197,8 @@ Za nazbierané kvety kúpiš v menu aj toto:
 
 | Záložka | Ponuka |
 |---|---|
-| 👘 Nové kostýmy | Pavučiar 🌼 5 000 · Pazúr 🌼 6 500 · Mág 🌼 10 000 (super) |
-| 🐵 Postavy | Lúč, opičí bojovník, 🌼 33 000. Beží po kĺboch ako šimpanz. <br>Bojová panda 🌼 40 000 · Turbo slimák 🌼 50 000. <br>Všetky postavy nosia rovnaké kostýmy. |
+| 👘 Nové kostýmy | Pavučiar 🌼 5 000 · Pazúr 🌼 6 500 · Mág 🌼 10 000 (super) <br>Futbalista s loptou 🌼 6 000 · Pretekár F1 v prilbe 🌼 7 500 · Majster ninja 🌼 12 000 (super) |
+| 🐵 Postavy | Lúč, opičí bojovník, 🌼 33 000. Beží po kĺboch ako šimpanz. <br>Bojová panda 🌼 40 000 · Turbo slimák 🌼 50 000. <br>Malý čarodejník s bleskom na čele 🌼 45 000 · Jašterák, obrí jašter s modrým plameňom, 🌼 50 000. <br>Všetky postavy nosia rovnaké kostýmy. |
 | 🕷️ Naháňači (namiesto husi) | Pavúk 🌼 3 300 → Zajac 🌼 3 400 → Korytnačka 🌼 6 700, odomykajú sa postupne |
 | ⚡ Vylepšenia | Magnet, Bublina, Skóre ×2 a Šarkan vydržia dlhšie (3 úrovne, cena rastie s účinkom 1× → 2× → 3×). <br>Prvá úroveň: Magnet 🌼 5 000 · Skóre ×2 🌼 6 000 · Bublina 🌼 7 000 · Šarkan 🌼 8 000. <br>Štít na štart 🌼 9 000 |
 
@@ -200,7 +213,7 @@ Otvoríš ich ikonou posuvníkov v menu alebo z pauzy.
 | Sekcia | Čo v nej nastavíš |
 |---|---|
 | 🎮 Hra | citlivosť ťahu, vibrácie, odpočítavanie po pauze, pridanie na plochu |
-| 🔊 Zvuky | celková hlasitosť, hudba a samostatný posuvník pre každý z 18 zvukov |
+| 🔊 Zvuky | celková hlasitosť, hudba a samostatný posuvník pre každý z 19 zvukov |
 | 🖼️ Obraz | kvalita grafiky, strop FPS, počítadlo FPS, pokojný obraz bez otrasov |
 | 👤 Účet | prezývka, výsledky, odhlásenie |
 
