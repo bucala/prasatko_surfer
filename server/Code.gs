@@ -29,6 +29,7 @@ function doPost(e) {
     if (q.a === 'top') return out(top(q.token));
     if (q.a === 'cfg') return out({ cfg: config() });
     if (q.a === 'admin') return out(adminLogin(q.credential));
+    if (q.a === 'over') return out(isAdmin(q.adm) ? { ok: 1 } : NO);
     if (q.a === 'prehlad') return out(isAdmin(q.adm) ? overview() : NO);
     if (q.a === 'ping') return out(ping(q.id, q.play));
     const lock = LockService.getScriptLock();

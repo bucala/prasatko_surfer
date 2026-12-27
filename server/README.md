@@ -25,6 +25,7 @@ Na adrese **https://bucala.github.io/prasatko_surfer/admin/** sa majiteľ prihl�
 
 - Prístup kontroluje server: overí prihlásenie u Googlu a porovná odtlačok e-mailu s `ADMIN` v [`Code.gs`](Code.gs). Prihlásenie platí najviac 6 hodín.
 - Iný účet nastavíš tak, že do `ADMIN` vložíš SHA-256 odtlačok jeho e-mailu (malými písmenami) v tvare base64.
+- Bez prihlásenia sa neotvorí ani testovacia hra, a to ani priamou adresou.
 - Zverejnené nastavenia dostane hráč pri ďalšom otvorení hry a platia od najbližšieho behu. Server uloží len povolené hodnoty.
 - Denné počty sa zbierajú v hárku `dni`.
 

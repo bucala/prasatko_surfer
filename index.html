@@ -265,6 +265,14 @@ const LANE = 2.4, TOP = 2.6, JUMP = 13, GRAV = 36, SEG = 30, NSEG = 7;
 const TEST = new URLSearchParams(location.search).has('test'), SAVE = TEST ? 'nufko-test' : 'nufko';
 const local = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
 
+// Bez správcu overeného serverom ostane testovacia hra zakrytá a nespustí sa
+let allowed = !TEST, cover = null;
+if (TEST) {
+  cover = document.createElement('div'); cover.id = 'gate'; cover.setAttribute('role', 'status'); cover.textContent = 'Overujem správcu…';
+  cover.style.cssText = 'position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;text-align:center;padding:24px;background:#fff8ef;color:#4a1736;font:700 18px/1.4 system-ui,sans-serif';
+  document.body.append(cover);
+}
+
 // ---------- uloženie ----------
 const store = { coins: 0, best: 0, own: [0], fit: 0, mute: false, heroes: [0], hero: 0, foes: [0], foe: 0, up: {}, vol: {}, swipe: 100, calm: null, vib: true, day: null, count: true, gfx: 'auto', fps: 0, showfps: false };
 try { Object.assign(store, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch {}
@@ -1472,7 +1480,7 @@ addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id) return;
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (sw && e.pointerId === sw.id) sw = null; });
 
 const show = m => { G.mode = m; $('menu').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('over').hidden = m !== 'over'; $('pbtn').hidden = m !== 'run'; $('gear').hidden = m !== 'menu'; if (document.activeElement) document.activeElement.blur(); };
-function start() { audio(); newDay(); dress0(); reset(); if (TEST) { const f = +local('nufko-test-opt').from || 0; if (f) { G.score = f; G.dist = G.seen = lastD = f > 3e4 ? 4e4 : f; } } if (store.up.start) G.pw.shield = lasts('shield'); show('run'); say(foe.start, 1800); honk(); setTimeout(ping, 1500); }
+function start() { if (!allowed) return; audio(); newDay(); dress0(); reset(); if (TEST) { const f = +local('nufko-test-opt').from || 0; if (f) { G.score = f; G.dist = G.seen = lastD = f > 3e4 ? 4e4 : f; } } if (store.up.start) G.pw.shield = lasts('shield'); show('run'); say(foe.start, 1800); honk(); setTimeout(ping, 1500); }
 // po pauze sa odpočíta 3, 2, 1; hra dovtedy stojí a ďalšia pauza odpočítavanie zruší
 let left = 0;
 function pause() { left = 0; show('pause'); }
@@ -1584,6 +1592,12 @@ const ping = () => {
   try { fetch(api, { method: 'POST', body: JSON.stringify({ a: 'ping', id: tabId, play: ['run', 'dying', 'pause'].includes(G.mode) }) }).catch(() => {}); } catch {}
 };
 setTimeout(ping, 4000); setInterval(ping, 6e4);
+if (TEST) (async () => {
+  let ok = false, msg = 'Testovacia hra je len pre správcu.'; const adm = local('nufko-admin');
+  if (typeof adm === 'string' && adm) try { ok = (await (await fetch(window.NUFKO_API || API, { method: 'POST', body: JSON.stringify({ a: 'over', adm }) })).json()).ok === 1; } catch { msg = 'Správcu sa nepodarilo overiť. Skontroluj internet.'; }
+  if (ok) { allowed = true; cover.remove(); return; }
+  cover.textContent = msg; const a = document.createElement('a'); a.href = 'admin/'; a.target = '_top'; a.textContent = 'Prihlásiť sa cez Google'; a.style.cssText = 'background:#d8392b;color:#fff;padding:14px 22px;border-radius:14px;text-decoration:none'; cover.append(a);
+})();
 // Nastavenia od správcu sa stiahnu raz pri otvorení stránky a platia od najbližšieho behu; bez spojenia ostanú posledné známe
 (async () => {
   if (!api || !web) return;
