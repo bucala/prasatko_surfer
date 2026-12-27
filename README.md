@@ -227,7 +227,7 @@ Na [webovej adrese hry](https://bucala.github.io/prasatko_surfer/) si ju v Nasta
 
 ## 🛠️ Správa hry
 
-Majiteľ hry má na adrese [`/admin/`](https://bucala.github.io/prasatko_surfer/admin/) vlastnú stránku so štatistikami, nastaveniami hry, úpravou prostredia a testovacou hrou. Prihlási sa len jeho Google účtom, viac je v [server/README.md](server/README.md).
+Majiteľ hry má na adrese [`/admin/`](https://bucala.github.io/prasatko_surfer/admin/) vlastnú stránku so štatistikami, nastaveniami hry, úpravou prostredia a testovacou hrou. Prihlási sa len jeho Google účtom, všetky príkazy a návody sú v [príručke správcu](admin/README.md).
 
 ## 🏆 Online tabuľka
 
