@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Ňufko: správa hry</title>
+<link rel="icon" href="../icons/192.png">
+<style>
+:root { --ink: #4a1736; --soft: #8a5a75; --paper: #fff8ef; --card: #fff; --line: #f2d5dd; --red: #d8392b; --teal: #0f7f96; --pink: #ffe3ec; color-scheme: light; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding: env(safe-area-inset-top) 0 calc(120px + env(safe-area-inset-bottom)); }
+main, header { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+header { display: flex; align-items: center; gap: 12px; padding-top: 18px; padding-bottom: 12px; }
+header img { width: 44px; height: 44px; border-radius: 12px; }
+h1 { font-size: 21px; margin: 0; flex: 1; line-height: 1.2; }
+h2 { font-size: 18px; margin: 26px 0 10px; }
+button, .btn { font: inherit; font-weight: 700; min-height: 44px; border: 0; border-radius: 12px; padding: 10px 16px; background: var(--pink); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: default; }
+.main { background: var(--red); color: #fff; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; position: sticky; top: 0; background: var(--paper); padding: 8px 0; z-index: 5; }
+.tabs button { padding: 8px 4px; font-size: 15px; }
+.tabs [aria-selected=true] { background: var(--ink); color: #fff; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.card b { display: block; font-size: 28px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.card span { color: var(--soft); font-size: 14px; }
+.card.now { background: var(--ink); } .card.now b { color: #fff; } .card.now span { color: #ffd3e2; }
+.row { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.row.diff { border-color: var(--teal); box-shadow: inset 4px 0 var(--teal); }
+.row label { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
+.row output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row small { display: block; color: var(--soft); font-size: 14px; }
+.row input[type=range] { width: 100%; height: 36px; margin: 4px 0 0; accent-color: var(--red); }
+.row select { width: 100%; min-height: 44px; font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); padding: 0 10px; margin-top: 6px; }
+.check { display: flex; gap: 10px; align-items: center; font-weight: 700; min-height: 44px; } .check input { width: 22px; height: 22px; accent-color: var(--red); }
+.scroll { overflow-x: auto; } table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; } td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; } th { color: var(--soft); font-size: 14px; }
+.bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; height: 150px; align-items: end; }
+.bars div { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; font-size: 12px; color: var(--soft); min-width: 0; }
+.bars i { display: block; background: var(--red); border-radius: 5px 5px 0 0; min-height: 2px; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); z-index: 10; }
+.bar div { max-width: 828px; margin: 0 auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .bar p { margin: 0; flex: 1 1 100%; font-size: 14px; } .bar button { flex: 1 1 auto; padding: 8px 10px; font-size: 14px; }
+@media (min-width: 700px) { .bar p { flex: 1 1 200px; } .bar button { flex: 0 0 auto; } }
+iframe { width: 100%; max-width: 420px; height: min(78vh, 760px); border: 1px solid var(--line); border-radius: 18px; display: block; margin: 12px auto; background: #ffe1e6; }
+.wrap { display: flex; gap: 8px; flex-wrap: wrap; } .wrap [aria-pressed=true] { background: var(--teal); color: #fff; }
+#login { text-align: center; padding: 40px 0; } #gbtn { display: flex; justify-content: center; margin: 20px 0; min-height: 44px; }
+.err { color: #a81e12; font-weight: 700; }
+</style>
+</head>
+<body>
+<header><img src="../icons/192.png" alt=""><h1>Ňufko: správa hry</h1><button id="out" hidden>Odhlásiť</button></header>
+<main>
+  <section id="login">
+    <h2>Prihlásenie správcu</h2>
+    <p>Prihlásiť sa môže len majiteľ hry svojím Google účtom.</p>
+    <div id="gbtn"></div>
+    <p id="lmsg" role="status"></p>
+  </section>
+  <div id="app" hidden>
+    <div class="tabs" role="tablist"><button role="tab" data-t="stat">Prehľad</button><button role="tab" data-t="game">Hra</button><button role="tab" data-t="env">Prostredie</button><button role="tab" data-t="test">Test</button></div>
+    <section id="stat">
+      <h2>Teraz</h2><div class="cards" id="now"></div>
+      <h2>Spolu</h2><div class="cards" id="sum"></div>
+      <h2>Behy prihlásených hráčov za posledné dni</h2><div class="card"><div class="bars" id="days"></div></div>
+      <h2>Naposledy hrali</h2><div class="card scroll"><table><thead><tr><th>Hráč</th><th class="n">Rekord</th><th class="n">Behy</th><th class="n">Kedy</th></tr></thead><tbody id="last"></tbody></table></div>
+      <p><button id="again">Obnoviť</button> <span id="smsg" role="status"></span></p>
+    </section>
+    <section id="game" hidden><h2>Nastavenia hry</h2><div id="fgame"></div></section>
+    <section id="env" hidden><h2>Úprava prostredia</h2><div id="fenv"></div></section>
+    <section id="test" hidden>
+      <h2>Vyskúšať hru</h2>
+      <p>Test používa upravené nastavenia, aj keď ešte nie sú zverejnené. Všetko je odomknuté a skóre sa nikam neposiela.</p>
+      <div class="wrap" id="from" role="group" aria-label="Začiatok behu"><button data-f="0">Od začiatku</button><button data-f="space">Tesne pred vesmírom</button><button data-f="sea">Tesne pred morom</button></div>
+      <label class="check"><input type="checkbox" id="god"> Nezraniteľnosť (prekážky sa rozbijú)</label>
+      <div class="wrap"><button id="restart" class="main">Načítať test znova</button><a class="btn" id="big" target="_blank" rel="noopener">Otvoriť na celú obrazovku</a></div>
+      <iframe id="frame" title="Testovacia hra" allow="autoplay; fullscreen; vibrate"></iframe>
+    </section>
+  </div>
+</main>
+<div class="bar" id="bar" hidden><div><p id="state" role="status"></p><button id="undo">Zahodiť</button><button id="def">Predvolené</button><button id="pub" class="main">Zverejniť hráčom</button></div></div>
+<script>
+'use strict';
+// Stránka sama nič tajné neobsahuje. Štatistiky aj zmenu nastavení vydá server až po overení Google účtu správcu.
+const API = window.NUFKO_API || 'https://script.google.com/macros/s/AKfycby_WT0yhVJz8qahg8_u1uWHjhCFn_QvI2cmNzgcup_fC_Qn17MvbFOa0fVdCAgVgaXY/exec';
+const CLIENT_ID = '27503217334-7phnjr0egnor0hboq403vnuljc7nr1fv.apps.googleusercontent.com';
+const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('sk-SK'), pc = v => Math.round(v * 100) + ' %';
+// rovnaké medze ako v index.html a server/Code.gs
+const RULES = { speed: [1, .7, 1.3], dens: [1, .6, 1.2], coins: [1, 1, 3], ev1: [60000, 20000, 200000], ev2: [90000, 30000, 400000], prize: [2000, 0, 5000], slow: [.68, .4, 1], turn: [60, 30, 180], world: [0, 0, 3], time: [-1, -1, 2], petals: [1, 0, 1], light: [1, .7, 1.4], tone: [0, 0, 5] };
+const FORM = {
+  fgame: [
+    ['speed', 'Rýchlosť hry', 'Násobí rýchlosť vo všetkých krajinách.', .05, pc],
+    ['dens', 'Hustota prekážok', 'Viac percent = prekážky bližšie pri sebe.', .05, pc],
+    ['coins', 'Kvety za beh', 'Koľkokrát viac kvetov hráč po behu dostane.', 1, v => v + '×'],
+    ['ev1', 'Vesmír od', 'Počet bodov, pri ktorom príde let do vesmíru.', 5000, v => num(v) + ' b.'],
+    ['ev2', 'More od', 'Počet bodov, pri ktorom príde pád do mora. Vždy aspoň o 5 000 viac ako vesmír.', 5000, v => num(v) + ' b.'],
+    ['prize', 'Body za splnený event', '', 250, v => '+' + num(v)],
+    ['slow', 'Rýchlosť po zákrute', 'Trvá pol sekundy. 100 % = bez spomalenia.', .01, pc],
+    ['turn', 'Zákruta každých', '', 10, v => v + ' s']
+  ],
+  fenv: [
+    ['world', 'Začiatočná krajina', 'Ostatné krajiny nasledujú v rovnakom poradí.', ['Sakurová krajina', 'Javorové hory', 'Snehové kráľovstvo', 'Mesto lampiónov']],
+    ['time', 'Denná doba', 'V Meste lampiónov, vo vesmíre a na mori sa nemení.', ['Strieda sa', 'Deň', 'Západ slnka', 'Noc']],
+    ['tone', 'Nádych oblohy', 'Jemne zafarbí oblohu a hmlu v pozemských krajinách.', ['Pôvodný', 'Ružový', 'Zlatý', 'Modrý', 'Zelený', 'Fialový']],
+    ['light', 'Jas', 'Sila slnka a okolitého svetla.', .05, pc],
+    ['petals', 'Lietajúce lupienky', '', .1, pc]
+  ]
+};
+const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let adm = get('nufko-admin', ''), liveCfg = {}, draft = {}, opt = get('nufko-test-opt', {}), start = '0', timer = 0;
+const val = (c, k) => typeof c[k] === 'number' ? c[k] : RULES[k][0];
+const changed = () => Object.keys(RULES).filter(k => val(draft, k) !== val(liveCfg, k));
+const call = async body => {
+  const res = await fetch(API, { method: 'POST', body: JSON.stringify(body) }), d = await res.json();
+  if (d.error === 'bez pristupu') { logout(); throw new Error('bez pristupu'); }
+  if (d.error === 'neznama poziadavka') throw new Error('stary server');
+  if (d.error) throw new Error(d.error);
+  return d;
+};
+const whyMsg = e => e.message === 'bez pristupu' ? 'Tento účet nemá prístup.' : e.message === 'stary server' ? 'Server hry ešte nemá novú verziu. V Apps Scripte vlož nový Code.gs a nasaď novú verziu.' : 'Nepodarilo sa spojiť so serverom. Skús to znova.';
+
+// ---------- prihlásenie ----------
+function logout() { adm = ''; localStorage.removeItem('nufko-admin'); clearInterval(timer); $('app').hidden = $('bar').hidden = $('out').hidden = true; $('login').hidden = false; $('frame').removeAttribute('src'); google_(); }
+$('out').onclick = () => { logout(); $('lmsg').textContent = 'Odhlásené.'; };
+let gsi = false;
+function google_() {
+  if (gsi) return; gsi = true; const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+  s.onload = () => { google.accounts.id.initialize({ client_id: CLIENT_ID, callback: signed }); google.accounts.id.renderButton($('gbtn'), { theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'pill', locale: 'sk' }); };
+  s.onerror = () => { gsi = false; s.remove(); $('lmsg').textContent = 'Prihlásenie Google sa nenačítalo. Skontroluj internet a obnov stránku.'; };
+  document.head.append(s);
+}
+async function signed(r) {
+  $('lmsg').className = ''; $('lmsg').textContent = 'Overujem…';
+  try { adm = (await call({ a: 'admin', credential: r.credential })).adm; put('nufko-admin', adm); $('lmsg').textContent = ''; await open_(); }
+  catch (e) { $('lmsg').className = 'err'; $('lmsg').textContent = whyMsg(e); }
+}
+async function open_() {
+  const d = await call({ a: 'prehlad', adm }); liveCfg = d.cfg || {}; draft = { ...liveCfg }; put('nufko-test-cfg', draft);
+  $('login').hidden = true; $('app').hidden = $('out').hidden = false; stats(d); form(); tab('stat');
+  clearInterval(timer); timer = setInterval(() => { if (!document.hidden && !$('stat').hidden) refresh(); }, 60000);
+}
+
+// ---------- prehľad ----------
+const card = (n, t, now) => { const c = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); c.className = 'card' + (now ? ' now' : ''); b.textContent = num(n); s.textContent = t; c.append(b, s); return c; };
+const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 60 ? `pred ${m} min` : m < 1440 ? `pred ${Math.round(m / 60)} h` : new Date(t).toLocaleDateString('sk-SK'); };
+function stats(d) {
+  $('now').replaceChildren(card(d.play, 'práve hrajú', 1), card(d.open, 'majú otvorenú hru'));
+  $('sum').replaceChildren(card(d.reg, 'registrovaných hráčov'), card(d.google, 'z toho cez Google'), card(d.week, 'hrali tento týždeň'), card(d.runs, 'behov'), card(d.points, 'bodov spolu'));
+  const top = Math.max(1, ...d.days.map(x => x[1]));
+  $('days').replaceChildren(...d.days.map(([day, runs, fresh, max]) => { const c = document.createElement('div'), i = document.createElement('i'), a = document.createElement('span'), b = document.createElement('span'), s = String(day); a.textContent = runs; i.style.height = runs / top * 100 + 'px'; b.textContent = `${+s.slice(6)}.${+s.slice(4, 6)}.`; c.title = `behy ${runs}, noví hráči ${fresh}, najviac naraz ${max}`; c.append(a, i, b); return c; }));
+  if (!d.days.length) $('days').textContent = 'Zatiaľ nie sú údaje, zbierajú sa od nasadenia novej verzie servera.';
+  // mená píšu hráči, vkladajú sa len ako text
+  $('last').replaceChildren(...d.last.map(p => { const r = document.createElement('tr'); [p.name, num(p.best), num(p.runs), ago(p.at)].forEach((t, i) => { const c = document.createElement('td'); c.textContent = t; if (i) c.className = 'n'; r.append(c); }); return r; }));
+  $('smsg').textContent = 'Aktualizované ' + new Date().toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' });
+}
+async function refresh() { $('smsg').textContent = 'Načítavam…'; try { stats(await call({ a: 'prehlad', adm })); } catch (e) { $('smsg').textContent = whyMsg(e); $('lmsg').textContent = e.message === 'bez pristupu' ? 'Prihlásenie vypršalo, prihlás sa znova.' : ''; } }
+$('again').onclick = refresh;
+
+// ---------- nastavenia ----------
+function form() {
+  for (const box in FORM) $(box).replaceChildren(...FORM[box].map(([k, name, help, step, fmt]) => {
+    const row = document.createElement('div'), l = document.createElement('label'), t = document.createElement('span'), o = document.createElement('output'), list = Array.isArray(step), [, a, b] = RULES[k];
+    const i = document.createElement(list ? 'select' : 'input'); row.className = 'row'; row.dataset.k = k; i.id = 'f-' + k; l.htmlFor = i.id; t.textContent = name; l.append(t);
+    if (list) step.forEach((n, j) => i.add(new Option(n, a + j))); else { Object.assign(i, { type: 'range', min: a, max: b, step }); l.append(o); }
+    row.append(l); if (help) { const s = document.createElement('small'); s.textContent = help; row.append(s); } row.append(i);
+    i.oninput = () => { draft[k] = +(+i.value).toFixed(3); if (k === 'ev1' || k === 'ev2') { if (val(draft, 'ev2') < val(draft, 'ev1') + 5000) { if (k === 'ev1') draft.ev2 = draft.ev1 + 5000; else draft.ev1 = Math.max(RULES.ev1[1], draft.ev2 - 5000); } } sync(); };
+    row.sync = () => { i.value = val(draft, k); if (!list) o.textContent = fmt(val(draft, k)); row.classList.toggle('diff', val(draft, k) !== val(liveCfg, k)); };
+    return row;
+  }));
+  sync();
+}
+function sync() {
+  for (const r of document.querySelectorAll('.row')) r.sync(); put('nufko-test-cfg', draft); putOpt();
+  const n = changed().length; $('state').textContent = n ? `Nezverejnené zmeny: ${n}. Vidíš ich len ty v záložke Test.` : 'Hráči majú tieto nastavenia.'; $('pub').disabled = $('undo').disabled = !n;
+}
+$('undo').onclick = () => { draft = { ...liveCfg }; sync(); };
+$('def').onclick = () => { draft = {}; sync(); };
+let sure = 0;
+$('pub').onclick = async () => {
+  if (!sure) { $('pub').textContent = 'Naozaj zverejniť?'; sure = setTimeout(() => { sure = 0; $('pub').textContent = 'Zverejniť hráčom'; }, 4000); return; }
+  clearTimeout(sure); sure = 0; $('pub').textContent = 'Zverejniť hráčom'; $('pub').disabled = true; $('state').textContent = 'Ukladám…';
+  try { const d = await call({ a: 'nastav', adm, cfg: Object.fromEntries(Object.keys(RULES).map(k => [k, val(draft, k)])) }); liveCfg = d.cfg; draft = { ...liveCfg }; sync(); $('state').textContent = 'Zverejnené. Hráči to dostanú pri ďalšom otvorení hry.'; }
+  catch (e) { sync(); $('state').textContent = whyMsg(e); }
+};
+
+// ---------- test ----------
+// „check“ v adrese obíde kópiu uloženú v zariadení, test je teda vždy z najnovšej verzie na webe
+const src = () => '../index.html?test=1&check=' + Date.now();
+const putOpt = () => { opt.from = start === 'space' ? val(draft, 'ev1') - 150 : start === 'sea' ? val(draft, 'ev2') - 150 : 0; put('nufko-test-opt', opt); for (const b of $('from').children) b.setAttribute('aria-pressed', b.dataset.f === start); $('god').checked = !!opt.god; };
+$('from').onclick = e => { const b = e.target.closest('button'); if (b) { start = b.dataset.f; putOpt(); } };
+$('god').onchange = () => { opt.god = $('god').checked; putOpt(); };
+$('restart').onclick = () => { $('frame').src = src(); };
+$('big').onclick = () => { $('big').href = src(); $('frame').removeAttribute('src'); }; $('big').href = src();
+function tab(t) {
+  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.t === t);
+  for (const s of ['stat', 'game', 'env', 'test']) $(s).hidden = s !== t;
+  $('bar').hidden = t === 'stat'; if (t === 'test') { if (!$('frame').getAttribute('src')) $('frame').src = src(); } else $('frame').removeAttribute('src');   // hra beží len v záložke Test
+  scrollTo(0, 0);
+}
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
+
+if (adm) open_().catch(e => { $('lmsg').className = 'err'; $('lmsg').textContent = e.message === 'bez pristupu' ? 'Prihlásenie vypršalo, prihlás sa znova.' : whyMsg(e); google_(); }); else google_();
+</script>
+</body>
+</html>

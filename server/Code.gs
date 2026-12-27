@@ -4,6 +4,8 @@ const CLIENT_ID = '27503217334-7phnjr0egnor0hboq403vnuljc7nr1fv.apps.googleuserc
 const HEAD = ['id', 'prezyvka', 'najlepsi', 'spolu', 'behy', 'token', 'token_do', 'posledny', 'tyzden', 'tyz_bod', 'rekord'];
 const SESSION_DAYS = 90;
 const MAX_PLAYERS = 5000;
+// Správca hry: odtlačok (SHA-256) jeho Google e-mailu. Samotný e-mail tu nie je, lebo repozitár je verejný.
+const ADMIN = '1zuRKZacuknIEzSFtAfgffm2hKYetsJ69W0GWF33Hrk=';
 
 // Na kontrolu v editore: stlač Run. V zázname sa má ukázať {"best":[...],"total":[...],"week":[...]}.
 function kontrola() { console.log(JSON.stringify(top())); }
@@ -25,6 +27,11 @@ function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
     if (q.a === 'top') return out(top(q.token));
+    if (q.a === 'cfg') return out({ cfg: config() });
+    if (q.a === 'admin') return out(adminLogin(q.credential));
+    if (q.a === 'over') return out(isAdmin(q.adm) ? { ok: 1 } : NO);
+    if (q.a === 'prehlad') return out(isAdmin(q.adm) ? overview() : NO);
+    if (q.a === 'ping') return out(ping(q.id, q.play));
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
@@ -32,6 +39,7 @@ function doPost(e) {
       if (q.a === 'login') return out(login(q.credential));
       if (q.a === 'name') return out(rename(q.token, q.name));
       if (q.a === 'run') return out(run(q.token, q.run));
+      if (q.a === 'nastav') return out(isAdmin(q.adm) ? setConfig(q.cfg) : NO);
       return out({ error: 'neznama poziadavka' });
     } finally { lock.releaseLock(); }
   } catch (err) { console.error(err); return out({ error: 'chyba servera' }); }
@@ -62,16 +70,22 @@ const me = token => token ? rows().find(r => r.token === hash(String(token)) && 
 const record = r => Math.max(Number(r.rekord) || 0, Number(r.najlepsi) || 0);   // osobný rekord, prežije vynulovanie tabuľky
 const profile = r => ({ name: r.prezyvka, best: r.najlepsi, total: r.spolu, runs: r.behy, rec: record(r) });
 
-function login(credential) {
-  // Google overí podpis a platnosť tokenu; my skontrolujeme, že patrí tejto hre
+// Google overí podpis a platnosť tokenu; my skontrolujeme, že patrí tejto hre
+function verify(credential) {
   const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential), { muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) return { error: 'prihlasenie zlyhalo' };
+  if (res.getResponseCode() !== 200) return null;
   const info = JSON.parse(res.getContentText());
-  if (info.aud !== CLIENT_ID || !info.sub || Number(info.exp) * 1000 < Date.now()) return { error: 'prihlasenie zlyhalo' };
+  if (info.aud !== CLIENT_ID || !info.sub || Number(info.exp) * 1000 < Date.now()) return null;
+  return info;
+}
+function login(credential) {
+  const info = verify(credential);
+  if (!info) return { error: 'prihlasenie zlyhalo' };
   const id = hash(info.sub);   // e-mail ani Google ID sa neukladajú
   let r = rows().find(x => x.id === id);
   if (!r) {
     sheet().appendRow([id, clean(info.given_name), 0, 0, 0, '', 0, 0]);
+    day({ novi: 1 });
     r = rows().find(x => x.id === id);
   }
   return session(r, SESSION_DAYS);
@@ -93,6 +107,7 @@ function join(name) {
   if (all.length >= MAX_PLAYERS) return { error: 'tabulka je plna' };
   const id = 'host:' + Utilities.getUuid();
   sheet().appendRow([id, n, 0, 0, 0, '', 0, 0]);
+  day({ novi: 1 });
   return session(rows().find(r => r.id === id), 3650);
 }
 
@@ -110,7 +125,7 @@ function rename(token, name) {
 function plausible(x) {
   const n = [x.score, x.dist, x.coins, x.time];
   if (!n.every(v => Number.isFinite(v) && v >= 0)) return false;
-  return x.time >= 1 && x.time < 14400 && x.dist <= x.time * 90 && x.coins <= x.dist * 2 + 60 && x.score <= x.dist * 2 + x.coins * 10 + 20;
+  return x.time >= 1 && x.time < 14400 && x.dist <= x.time * 160 && x.coins <= x.dist * 2 + 60 && x.score <= x.dist * 2 + x.coins * 10 + 10020;   // rezerva na body za udalosti
 }
 
 function run(token, x) {
@@ -130,7 +145,106 @@ function run(token, x) {
   if (w === r.tyzden) r.tyz_bod = Math.max(r.tyz_bod, s);
   else if (w > (r.tyzden || 0)) { r.tyzden = w; r.tyz_bod = s; }
   write(r);
+  day({ behy: 1 });
   return { me: profile(r) };
+}
+
+// ---------- štatistiky len pre majiteľa tabuľky ----------
+// Hárok „statistiky“ vidí len ten, komu patrí táto Google Tabuľka. Do hry sa z neho nič neposiela.
+// Vytvorí sa sám po prvom hráčovi s novou verziou hry, alebo hneď po spustení tejto funkcie v editore.
+function statistiky() {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { sheet(); activeSheet(); } finally { lock.releaseLock(); }
+}
+const ACTIVE_ROWS = 2000;
+function activeSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let a = ss.getSheetByName('aktivni');
+  if (!a) { a = ss.insertSheet('aktivni'); a.appendRow(['id', 'naposledy', 'hra']); a.hideSheet(); }
+  if (!ss.getSheetByName('statistiky')) {
+    // vzorce sa prepočítajú každú minútu, aj keď práve nikto nehrá
+    const s = ss.insertSheet('statistiky', 0), live = 'aktivni!B2:B>NOW()-2/1440';
+    s.getRange(1, 1, 7, 2).setValues([
+      ['Ňufko – štatistiky', ''],
+      ['Registrovaní hráči', '=COUNTA(hraci!A2:A)'],
+      ['z toho cez Google', '=COUNTA(hraci!A2:A)-COUNTIF(hraci!A2:A;"host:*")'],
+      ['Práve hrajú', '=SUMPRODUCT((' + live + ')*(aktivni!C2:C=1))'],
+      ['Majú otvorenú hru', '=SUMPRODUCT((' + live + ')*1)'],
+      ['Hrali tento týždeň (registrovaní)', '=SUMPRODUCT((hraci!I2:I=INT((NOW()-25566)/7))*1)'],
+      ['Obnovuje sa každú minútu. Posledné zmeny môžu meškať asi 2 minúty.', '']
+    ]);
+    s.getRange(1, 1, 6, 2).setFontSize(16); s.getRange(1, 1, 1, 2).setFontWeight('bold'); s.getRange(4, 1, 1, 2).setFontWeight('bold').setBackground('#ffe3ec');
+    s.setColumnWidth(1, 380); s.setColumnWidth(2, 120);
+    ss.setRecalculationInterval(SpreadsheetApp.RecalculationInterval.MINUTE);
+  }
+  return a;
+}
+// Otvorená hra sa raz za minútu ozve náhodným číslom, ktoré nie je spojené s hráčom.
+function ping(id, play) {
+  if (!/^[a-z0-9]{8,24}$/.test(String(id || ''))) return { error: 'neplatne cislo' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return { ok: 0 };   // skóre má prednosť, ozve sa o minútu
+  try {
+    const a = activeSheet(), all = a.getDataRange().getValues().slice(1), old = Date.now() - 36e5;
+    let i = all.findIndex(r => r[0] === id);
+    if (i < 0) i = all.findIndex(r => new Date(r[1]).getTime() < old);   // staré riadky sa použijú znova
+    if (i < 0 && all.length >= ACTIVE_ROWS) return { ok: 0 };
+    const row = [id, new Date(), play ? 1 : 0];
+    if (i < 0) a.appendRow(row); else a.getRange(i + 2, 1, 1, 3).setValues([row]);
+    day({ max: live(all.filter(r => r[0] !== id)).length + 1 });
+    return { ok: 1 };
+  } finally { lock.releaseLock(); }
+}
+
+// ---------- správca (stránka admin/) ----------
+const NO = { error: 'bez pristupu' };
+function adminLogin(credential) {
+  const info = verify(credential);
+  if (!info || String(info.email_verified) !== 'true' || hash(String(info.email || '').toLowerCase()) !== ADMIN) return NO;
+  const token = Utilities.getUuid() + Utilities.getUuid();
+  CacheService.getScriptCache().put('adm:' + hash(token), '1', 21600);   // prihlásenie platí 6 hodín
+  return { adm: token };
+}
+const isAdmin = t => !!t && CacheService.getScriptCache().get('adm:' + hash(String(t))) === '1';
+
+// Nastavenia hry pre všetkých: [predvolené, najmenej, najviac], rovnaké medze má index.html
+const RULES = { speed: [1, .7, 1.3], dens: [1, .6, 1.2], coins: [1, 1, 3], ev1: [60000, 20000, 200000], ev2: [90000, 30000, 400000], prize: [2000, 0, 5000], slow: [.68, .4, 1], turn: [60, 30, 180], world: [0, 0, 3], time: [-1, -1, 2], petals: [1, 0, 1], light: [1, .7, 1.4], tone: [0, 0, 5] };
+const config = () => { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('cfg') || '{}'); } catch (e) { return {}; } };
+function setConfig(c) {
+  const o = {};
+  // uložia sa len hodnoty, ktoré sa líšia od predvolených
+  for (const k in RULES) { const d = RULES[k], v = c && c[k]; if (typeof v === 'number' && isFinite(v) && v !== d[0]) o[k] = Math.min(d[2], Math.max(d[1], v)); }
+  PropertiesService.getScriptProperties().setProperty('cfg', JSON.stringify(o));
+  return { cfg: o };
+}
+
+// Denný súčet v hárku „dni“: odohrané behy, noví hráči, najviac naraz otvorených hier
+const DAY = ['den', 'behy', 'novi', 'max'];
+function daySheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName('dni');
+  if (!s) { s = ss.insertSheet('dni'); s.appendRow(DAY); }
+  return s;
+}
+const today = () => Number(Utilities.formatDate(new Date(), 'Europe/Bratislava', 'yyyyMMdd'));
+function day(add) {
+  const s = daySheet(), n = s.getLastRow(), d = today(), last = n > 1 ? s.getRange(n, 1, 1, 4).getValues()[0] : null;
+  const same = last && Number(last[0]) === d, r = same ? last.map(Number) : [d, 0, 0, 0], was = r.join();
+  r[1] += add.behy || 0; r[2] += add.novi || 0; r[3] = Math.max(r[3], add.max || 0);
+  if (!same) s.appendRow(r); else if (r.join() !== was) s.getRange(n, 1, 1, 4).setValues([r]);
+}
+const live = list => list.filter(r => new Date(r[1]).getTime() > Date.now() - 12e4);
+function overview() {
+  const all = rows(), now = week(Date.now()), a = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('aktivni');
+  const on = a ? live(a.getDataRange().getValues().slice(1)) : [], sum = k => all.reduce((n, r) => n + (Number(r[k]) || 0), 0);
+  return {
+    reg: all.length, google: all.filter(r => !String(r.id).startsWith('host:')).length,
+    play: on.filter(r => Number(r[2]) === 1).length, open: on.length,
+    week: all.filter(r => r.tyzden === now).length, runs: sum('behy'), points: sum('spolu'),
+    days: daySheet().getDataRange().getValues().slice(1).slice(-14).map(r => r.map(Number)),
+    last: all.filter(r => r.posledny > 0).sort((x, y) => y.posledny - x.posledny).slice(0, 10).map(r => ({ name: r.prezyvka, best: record(r), runs: r.behy, at: r.posledny })),
+    cfg: config()
+  };
 }
 
 function top(token) {
