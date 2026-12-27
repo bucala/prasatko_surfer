@@ -16,9 +16,21 @@ Hra funguje aj bez servera (tabuľka potom ukazuje len behy v tomto zariadení).
 Vlož nový obsah [`Code.gs`](Code.gs), ulož a potom **Nasadiť → Spravovať nasadenia → ceruzka → Verzia: Nová verzia → Nasadiť**. Adresa ostane rovnaká, hráči ostanú prihlásení a skóre sa zachová. Do hárka `hraci` pribudnú dva stĺpce pre týždennú tabuľku. Kým server neaktualizuješ, hra záložku **Týždeň** neukáže.
 
 ## Štatistiky len pre teba
-Hárok **statistiky** v tvojej Google Tabuľke ukazuje počet registrovaných hráčov, koľkí práve hrajú, koľkí majú hru otvorenú a koľkí registrovaní hrali tento týždeň. Čísla sa obnovujú každú minútu. Vidí ich len ten, kto má prístup k tabuľke, hra ich nikde nezobrazuje, preto tabuľku nikomu nezdieľaj.
+Hárok **statistiky** v tvojej Google Tabuľke ukazuje na jednom mieste koľkí práve hrajú a koľko je registrovaných, zoznam všetkých hráčov s bodmi, posledných 30 dní a platné nastavenia hry. Čísla v prvom bloku sa obnovujú každú minútu, ostatné pri otvorení tabuľky alebo cez menu **Ňufko → Obnoviť štatistiky**. Vidí ich len ten, kto má prístup k tabuľke, preto ju nikomu nezdieľaj.
 
-Hárok sa vytvorí sám po aktualizácii servera, keď niekto otvorí hru vo verzii 14 alebo novšej. Hneď ho vytvoríš tak, že v editore vyberieš funkciu **statistiky** a stlačíš **Spustiť**. Hráči so staršou verziou hry sa do práve hrajúcich nerátajú.
+Hárok celý prekresľuje skript, vlastné poznámky si píš do iného hárku. Hráči so staršou verziou hry ako 14 sa do práve hrajúcich nerátajú.
+
+## Príkazy
+Po obnovení Google Tabuľky pribudne hore menu **Ňufko**. Príkazy, ktoré niečo menia hráčom, sa najprv opýtajú. Dajú sa spustiť aj v editore Apps Script, tam sa však nepýtajú.
+
+| Menu | Funkcia v editore | Čo spraví |
+|---|---|---|
+| Obnoviť štatistiky | `statistiky` | prekreslí hárok `statistiky` |
+| Zálohovať hráčov | `zalohujTabulku` | kópia hráčov v hárku `kopia …` |
+| Vynulovať tabuľku bodov… | `vynulujTabulku` | vynuluje body, pôvodné ostanú v `zaloha …` |
+| Vrátiť body zo zálohy… | `vratBodyZoZalohy` | pripočíta body z posledného vynulovania |
+| Predvolené nastavenia hry… | `predvoleneNastavenia` | vráti pôvodné nastavenia všetkým |
+| – | `kontrola` | vypíše tabuľku bodov do záznamu |
 
 ## Správa hry (stránka `admin/`)
 Na adrese **https://bucala.github.io/prasatko_surfer/admin/** sa majiteľ prihlási svojím Google účtom a vidí štatistiky, mení nastavenia a prostredie hry a skúša ich v testovacej hre.
@@ -30,7 +42,7 @@ Na adrese **https://bucala.github.io/prasatko_surfer/admin/** sa majiteľ prihl�
 - Denné počty sa zbierajú v hárku `dni`.
 
 ## Vynulovanie tabuľky
-V editore Apps Script vyber hore funkciu **vynulujTabulku** a stlač **Spustiť**. Vynuluje sa len spoločná tabuľka. Prihlásenia, prezývky aj osobné rekordy (stĺpec `rekord`) ostanú, skiny a kvety sú uložené v zariadení hráča a reset sa ich netýka. Pôvodný stav ostane v novom hárku `zaloha …`.
+V Google Tabuľke vyber **Ňufko → Vynulovať tabuľku bodov…**, alebo v editore Apps Script spusti funkciu **vynulujTabulku**. Vynuluje sa len spoločná tabuľka. Prihlásenia, prezývky aj osobné rekordy (stĺpec `rekord`) ostanú, skiny a kvety sú uložené v zariadení hráča a reset sa ich netýka. Pôvodný stav ostane v novom hárku `zaloha …`.
 
 ## Prihlásenie
 Hráčovi stačí napísať prezývku, bez okna a bez účtu. Kľúč k nej ostáva v jeho prehliadači.
