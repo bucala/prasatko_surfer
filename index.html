@@ -1453,7 +1453,7 @@ addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id) return;
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (sw && e.pointerId === sw.id) sw = null; });
 
 const show = m => { G.mode = m; $('menu').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('over').hidden = m !== 'over'; $('pbtn').hidden = m !== 'run'; $('gear').hidden = m !== 'menu'; if (document.activeElement) document.activeElement.blur(); };
-function start() { audio(); newDay(); dress0(); reset(); if (store.up.start) G.pw.shield = lasts('shield'); show('run'); say(foe.start, 1800); honk(); }
+function start() { audio(); newDay(); dress0(); reset(); if (store.up.start) G.pw.shield = lasts('shield'); show('run'); say(foe.start, 1800); honk(); setTimeout(ping, 1500); }
 // po pauze sa odpočíta 3, 2, 1; hra dovtedy stojí a ďalšia pauza odpočítavanie zruší
 let left = 0;
 function pause() { left = 0; show('pause'); }
@@ -1556,6 +1556,14 @@ const call = async body => {
   if (data.error) throw new Error(data.error);
   return data;
 };
+// Počet práve hrajúcich pre majiteľa hry: náhodné číslo karty prehliadača bez mena, len kým je hra viditeľná
+let pinged = 0, tabId = ''; try { tabId = sessionStorage.nufkoTab || ''; } catch {}
+if (!/^[a-z0-9]{8,24}$/.test(tabId)) { tabId = Array.from({ length: 16 }, () => (Math.random() * 36 | 0).toString(36)).join(''); try { sessionStorage.nufkoTab = tabId; } catch {} }
+const ping = () => {
+  if (!api || !web || document.hidden || navigator.onLine === false || Date.now() - pinged < 2e4) return; pinged = Date.now();
+  try { fetch(api, { method: 'POST', body: JSON.stringify({ a: 'ping', id: tabId, play: ['run', 'dying', 'pause'].includes(G.mode) }) }).catch(() => {}); } catch {}
+};
+setTimeout(ping, 4000); setInterval(ping, 6e4);
 const sentMsg = s => { $('sent').textContent = s; $('sent').hidden = !s; };
 // neodoslané behy (bez signálu) počkajú na ďalšiu príležitosť
 let sending = false;

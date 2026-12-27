@@ -25,6 +25,7 @@ function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
     if (q.a === 'top') return out(top(q.token));
+    if (q.a === 'ping') return out(ping(q.id, q.play));
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
@@ -131,6 +132,52 @@ function run(token, x) {
   else if (w > (r.tyzden || 0)) { r.tyzden = w; r.tyz_bod = s; }
   write(r);
   return { me: profile(r) };
+}
+
+// ---------- štatistiky len pre majiteľa tabuľky ----------
+// Hárok „statistiky“ vidí len ten, komu patrí táto Google Tabuľka. Do hry sa z neho nič neposiela.
+// Vytvorí sa sám po prvom hráčovi s novou verziou hry, alebo hneď po spustení tejto funkcie v editore.
+function statistiky() {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { sheet(); activeSheet(); } finally { lock.releaseLock(); }
+}
+const ACTIVE_ROWS = 2000;
+function activeSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let a = ss.getSheetByName('aktivni');
+  if (!a) { a = ss.insertSheet('aktivni'); a.appendRow(['id', 'naposledy', 'hra']); a.hideSheet(); }
+  if (!ss.getSheetByName('statistiky')) {
+    // vzorce sa prepočítajú každú minútu, aj keď práve nikto nehrá
+    const s = ss.insertSheet('statistiky', 0), live = 'aktivni!B2:B>NOW()-2/1440';
+    s.getRange(1, 1, 7, 2).setValues([
+      ['Ňufko – štatistiky', ''],
+      ['Registrovaní hráči', '=COUNTA(hraci!A2:A)'],
+      ['z toho cez Google', '=COUNTA(hraci!A2:A)-COUNTIF(hraci!A2:A;"host:*")'],
+      ['Práve hrajú', '=SUMPRODUCT((' + live + ')*(aktivni!C2:C=1))'],
+      ['Majú otvorenú hru', '=SUMPRODUCT((' + live + ')*1)'],
+      ['Hrali tento týždeň (registrovaní)', '=SUMPRODUCT((hraci!I2:I=INT((NOW()-25566)/7))*1)'],
+      ['Obnovuje sa každú minútu. Posledné zmeny môžu meškať asi 2 minúty.', '']
+    ]);
+    s.getRange(1, 1, 6, 2).setFontSize(16); s.getRange(1, 1, 1, 2).setFontWeight('bold'); s.getRange(4, 1, 1, 2).setFontWeight('bold').setBackground('#ffe3ec');
+    s.setColumnWidth(1, 380); s.setColumnWidth(2, 120);
+    ss.setRecalculationInterval(SpreadsheetApp.RecalculationInterval.MINUTE);
+  }
+  return a;
+}
+// Otvorená hra sa raz za minútu ozve náhodným číslom, ktoré nie je spojené s hráčom.
+function ping(id, play) {
+  if (!/^[a-z0-9]{8,24}$/.test(String(id || ''))) return { error: 'neplatne cislo' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return { ok: 0 };   // skóre má prednosť, ozve sa o minútu
+  try {
+    const a = activeSheet(), all = a.getDataRange().getValues().slice(1), old = Date.now() - 36e5;
+    let i = all.findIndex(r => r[0] === id);
+    if (i < 0) i = all.findIndex(r => new Date(r[1]).getTime() < old);   // staré riadky sa použijú znova
+    if (i < 0 && all.length >= ACTIVE_ROWS) return { ok: 0 };
+    const row = [id, new Date(), play ? 1 : 0];
+    if (i < 0) a.appendRow(row); else a.getRange(i + 2, 1, 1, 3).setValues([row]);
+    return { ok: 1 };
+  } finally { lock.releaseLock(); }
 }
 
 function top(token) {
